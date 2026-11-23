@@ -219,7 +219,7 @@ export function ItServicesLandingPage() {
               <h2 className="text-[1.9rem] font-bold tracking-tight sm:text-[2.4rem]">Work we&apos;ve done</h2>
               <p className="max-w-md text-[15px] text-slate-500">Websites, software and apps we&apos;ve built for our clients.</p>
             </div>
-            <ul className="mt-10 grid gap-6 md:grid-cols-2">
+            <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {CASE_STUDIES.map((study) => (
                 <li key={study.client} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

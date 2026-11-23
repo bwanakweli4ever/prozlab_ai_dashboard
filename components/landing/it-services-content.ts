@@ -32,6 +32,7 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { name: "Fidloy", url: "https://fidloy.com", logo: "/images/clients/fidloy.png", width: 28, height: 28, showName: true },
   { name: "Mista", url: "https://mista.io", logo: "/images/clients/mista.svg", width: 30, height: 30 },
   { name: "Mad Indian Printing", url: "https://miprintco.com", logo: "/images/clients/miprintco.png", width: 85, height: 30 },
+  { name: "Fabrice Visuals", url: "https://fabricevisuals.com", logo: "/images/clients/fabricevisuals.png", width: 102, height: 30 },
 ]
 
 /** Client work shown on the homepage. Facts only: add a client quote here once the client provides one. */
@@ -63,6 +64,20 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Developer examples for phone verification",
     ],
     tags: ["Software", "APIs", "Mobile app"],
+  },
+  {
+    client: "Fabrice Visuals",
+    logo: "/images/clients/fabricevisuals-icon.png",
+    url: "https://fabricevisuals.com",
+    domain: "fabricevisuals.com",
+    about: "A Texas digital marketing agency offering websites, photography and brand videos to businesses in Dallas, Midland and Odessa.",
+    built: [
+      "Website design and build",
+      "Online store",
+      "SEO and hosting setup",
+      "Consultation booking and contact forms",
+    ],
+    tags: ["Website", "Online store", "SEO"],
   },
 ]
 
