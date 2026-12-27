@@ -508,7 +508,7 @@ export function EditProfileSections({
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>Visible on your public profile. AI can rephrase this section.</FormDescription>
+                      <FormDescription>Our team reads this when choosing who to assign. AI can rephrase it.</FormDescription>
                     </FormItem>
                   )} />
                 )}

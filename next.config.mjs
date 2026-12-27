@@ -24,6 +24,16 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      // Experts are not listed publicly: clients contract with Prozlab.
+      { source: "/proz/:path*", destination: "/", permanent: true },
+      // Old sign-up pages.
+      { source: "/onboarding", destination: "/register", permanent: true },
+      { source: "/onboarding-wizard", destination: "/register", permanent: true },
+      { source: "/f/onboarding", destination: "/register", permanent: true },
+    ]
+  },
   async rewrites() {
     const apiBase =
       process.env.NEXT_PUBLIC_API_URL?.includes("app.prozlab.com")

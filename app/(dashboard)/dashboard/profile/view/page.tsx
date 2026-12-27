@@ -72,9 +72,9 @@ function ViewProfilePageContent() {
   if (!profile) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center gap-5 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <h2 className="text-[22px] font-bold text-slate-900">Your public profile isn&apos;t ready</h2>
+        <h2 className="text-[22px] font-bold text-slate-900">Your profile isn&apos;t ready</h2>
         <p className="text-[14px] text-slate-500">
-          Create or refresh your profile, then this page will show how employers see you.
+          Create or refresh your profile, then this page will show what our team sees.
         </p>
         <div className="flex w-full flex-col gap-2">
           <Button className="bg-brand hover:bg-brand-dark" onClick={() => fetchProfile()}>
@@ -109,8 +109,8 @@ function ViewProfilePageContent() {
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">
             {isEditing
-              ? "Update your details section by section, then preview how employers see you."
-              : "This is your public profile preview. Employers see this when evaluating you."}
+              ? "Update your details section by section, then preview what our team sees."
+              : "This is what our team sees when choosing who to assign. It isn't public."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { ProzLabLogo } from "@/components/prozlab-logo"
 import { ServiceDeskPreview } from "@/components/landing/service-desk-preview"
 import { FieldExpertsSection } from "@/components/landing/field-experts"
-import { CASE_STUDIES, CLIENT_LOGOS, PROCESS_STEPS, SERVICES } from "@/components/landing/it-services-content"
+import { CASE_STUDIES, CLIENT_LOGOS, CONTRACT_POINTS, PROCESS_STEPS, SERVICES } from "@/components/landing/it-services-content"
 import { BOOK_DEMO_URL } from "@/lib/constants"
 import { CONTACT } from "@/lib/contact"
 import { useAuth } from "@/contexts/auth-context"
@@ -18,7 +18,7 @@ import { useAuth } from "@/contexts/auth-context"
 const navLinks = [
   { label: "Services", href: "#services" },
   { label: "Our work", href: "#work" },
-  { label: "Field experts", href: "#experts" },
+  { label: "On-site help", href: "#experts" },
   { label: "How it works", href: "#how-it-works" },
 ]
 
@@ -130,8 +130,8 @@ export function ItServicesLandingPage() {
                 </span>
               </h1>
               <p className="mt-7 max-w-lg text-[18px] leading-relaxed text-slate-600">
-                IT support, networks, security, websites and custom software for businesses across the US. One team
-                for all of it, with experts on site when needed.
+                IT support, networks, security, websites and custom software for businesses across the US. One contract,
+                one team responsible, and someone on site when needed.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button
@@ -274,6 +274,32 @@ export function ItServicesLandingPage() {
         {/* ── Field experts ── */}
         <FieldExpertsSection />
 
+        {/* ── One contract ── */}
+        <section id="contract" className="scroll-mt-20 border-b border-slate-100 bg-slate-50 py-16 sm:py-24">
+          <div className="mx-auto grid max-w-[1200px] gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:px-8">
+            <div className="min-w-0">
+              <h2 className="text-[1.9rem] font-bold leading-tight tracking-tight sm:text-[2.4rem]">
+                One contract.
+                <span className="block">One team responsible.</span>
+              </h2>
+              <p className="mt-4 max-w-md text-[17px] leading-relaxed text-slate-600">
+                You sign with Prozlab, not with individual freelancers. If something needs fixing, you call us.
+              </p>
+            </div>
+            <dl className="min-w-0 divide-y divide-slate-200 border-y border-slate-200">
+              {CONTRACT_POINTS.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-4 py-5">
+                  <Icon className="mt-0.5 h-6 w-6 text-brand" aria-hidden />
+                  <div className="min-w-0">
+                    <dt className="text-[17px] font-semibold text-slate-900">{title}</dt>
+                    <dd className="mt-1 text-[15px] leading-relaxed text-slate-600">{desc}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
         {/* ── How it works ── */}
         <section id="how-it-works" className="scroll-mt-20 py-16 sm:py-24">
           <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
@@ -335,7 +361,7 @@ export function ItServicesLandingPage() {
               </ul>
             </div>
             <div>
-              <h2 className="font-semibold text-slate-900">Work with us as a field expert</h2>
+              <h2 className="font-semibold text-slate-900">Work for Prozlab</h2>
               <ul className="mt-3 space-y-2">
                 <li>
                   <a href={`mailto:${CONTACT.talentEmail}`} className="inline-flex items-center gap-2 hover:text-slate-900">
@@ -352,6 +378,7 @@ export function ItServicesLandingPage() {
             <p>&copy; {new Date().getFullYear()} Prozlab Consulting</p>
             <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
               <Link href="#services" className="hover:text-slate-900">Services</Link>
+              <Link href="/about" className="hover:text-slate-900">About</Link>
               <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
               <Link href="/terms" className="hover:text-slate-900">Terms</Link>
             </nav>

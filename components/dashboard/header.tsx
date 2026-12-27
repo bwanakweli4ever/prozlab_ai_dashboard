@@ -56,7 +56,7 @@ export function DashboardHeader({ onMobileMenuToggle, isAdmin = false }: Dashboa
         </Avatar>
         <div className="hidden text-left sm:block">
           <p className="text-[13px] font-semibold leading-tight text-slate-900">{userName}</p>
-          <p className="text-[11px] text-slate-500">{isAdmin ? "Administrator" : "Candidate"}</p>
+          <p className="text-[11px] text-slate-500">{isAdmin ? "Administrator" : "Expert"}</p>
         </div>
       </div>
     </header>

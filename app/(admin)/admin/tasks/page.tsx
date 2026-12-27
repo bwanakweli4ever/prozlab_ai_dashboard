@@ -188,26 +188,23 @@ function AdminTasksPageContent() {
     location?: string
     specialty?: string
   } = {}) => {
+    if (!token) return
     setLoadingProfessionals(true)
     try {
-      console.log("Loading professionals with params:", searchParams)
-      
-      // Use the dynamic public profiles API
-      const response = await prozProfilesApi.searchPublicProfiles({
-        page: 1,
-        page_size: 20,
-        verification_status: "verified", // Only show verified professionals
-        sort_by: "rating",
-        sort_order: "desc",
-        ...searchParams
-      })
-      
-      console.log("Dynamic professionals response:", response)
+      const response = await prozProfilesApi.searchProfiles(
+        {
+          page: 1,
+          page_size: 20,
+          verification_status: "verified", // Only show verified professionals
+          sort_by: "rating",
+          sort_order: "desc",
+          ...searchParams,
+        },
+        token,
+      )
       
       // Extract professionals from response
       const apiProfessionals = response.profiles || response.results || response || []
-      console.log("API professionals array:", apiProfessionals)
-      
       setProfessionals(apiProfessionals)
     } catch (error) {
       console.error("Error loading professionals:", error)

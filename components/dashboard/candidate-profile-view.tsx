@@ -325,7 +325,7 @@ export function CandidateProfileView({ profile, onEdit, readOnly = false }: Cand
 
   const bioText =
     profile.bio ||
-    "Add a professional summary to tell employers about your background, expertise, and the kind of impact you deliver."
+    "Add a short summary of your background and the work you do best."
   const bioPreview = bioText.length > 220 && !bioExpanded ? bioText.slice(0, 220) + "…" : bioText
 
   const stats = [
@@ -361,7 +361,7 @@ export function CandidateProfileView({ profile, onEdit, readOnly = false }: Cand
   const quickActions = [
     { title: "Upload Work Sample", icon: Upload, href: "/dashboard/verification" },
     { title: "Verify Your Work", icon: ClipboardCheck, href: "/dashboard/verification" },
-    { title: "View Opportunities", icon: Briefcase, href: "/dashboard/tasks" },
+    { title: "Your Assignments", icon: Briefcase, href: "/dashboard/tasks" },
     { title: "Invite & Earn", icon: Gift, href: "/dashboard" },
   ]
 
@@ -825,8 +825,8 @@ export function CandidateProfileView({ profile, onEdit, readOnly = false }: Cand
                   </div>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
                     {availabilityStatus.isOpen
-                      ? "Employers can see you're open to new opportunities."
-                      : "Your profile shows you're not currently open to new work."}
+                      ? "Prozlab can offer you new client work."
+                      : "Prozlab won't offer you new work for now."}
                   </p>
                   {!readOnly && (
                   <button
@@ -841,7 +841,7 @@ export function CandidateProfileView({ profile, onEdit, readOnly = false }: Cand
               ) : (
                 <>
                   <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                    Let employers know when you&apos;re open for new opportunities.
+                    Tell us when you&apos;re available for client work.
                   </p>
                   {!readOnly && (
                   <button

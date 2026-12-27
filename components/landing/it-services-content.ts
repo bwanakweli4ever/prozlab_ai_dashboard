@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react"
-import { Bot, CloudUpload, Code, Globe, Headset, Network, Printer, Server, ShieldCheck } from "lucide-react"
+import { Bot, CloudUpload, Code, FileSignature, Globe, Headset, Network, Printer, Server, ShieldCheck, UserCheck } from "lucide-react"
 
 export type ServiceItem = { icon: LucideIcon; title: string; note: string }
 
@@ -82,8 +82,15 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
 ]
 
+/** What the client's contract with Prozlab covers. Shown on the homepage and the About page. */
+export const CONTRACT_POINTS: { icon: LucideIcon; title: string; desc: string }[] = [
+  { icon: FileSignature, title: "You sign with Prozlab", desc: "One agreement, with the scope and price in writing." },
+  { icon: UserCheck, title: "We choose the right expert", desc: "You never have to search profiles or interview anyone." },
+  { icon: ShieldCheck, title: "We answer for the result", desc: "We manage the work and stay on it until it's done." },
+]
+
 export const PROCESS_STEPS = [
   { title: "Book a 30-minute call", desc: "Tell us how your office works and what's slowing you down." },
-  { title: "Get a fixed proposal", desc: "We review your setup and put the scope and price in writing." },
-  { title: "We take it from there", desc: "Your named engineer handles requests. Experts go on site when needed." },
+  { title: "Sign one agreement", desc: "We review your setup and put the scope and a fixed price in writing." },
+  { title: "We take it from there", desc: "Your named engineer handles requests, and we send someone on site when needed." },
 ]

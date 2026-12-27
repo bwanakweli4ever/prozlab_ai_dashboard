@@ -158,11 +158,11 @@ export function CandidateHome() {
 
   const continueDesc =
     currentStep === 2
-      ? "This helps our AI match you with the right opportunities."
+      ? "We use these to pick the right person for each project."
       : currentStep === 3
-        ? "Showcase your best projects to stand out to employers."
+        ? "Show us projects like the work you want to do."
         : currentStep === 4
-          ? "Submit real-world evidence to earn your work-verified badge."
+          ? "Send us proof of your work so we can approve you."
           : "Complete the remaining details on your profile."
 
   const quickActions = [
@@ -185,14 +185,14 @@ export function CandidateHome() {
       href: "/dashboard/verification",
     },
     {
-      title: "View Opportunities",
-      desc: "Roles matched to your proven skills",
+      title: "Your Assignments",
+      desc: "Client work we've assigned to you",
       icon: Briefcase,
       href: "/dashboard/tasks",
     },
     {
       title: "View Profile",
-      desc: "See public profile",
+      desc: "See what our team sees",
       icon: BarChart3,
       href: "/dashboard/profile/view",
     },
@@ -224,7 +224,7 @@ export function CandidateHome() {
             Welcome back, {firstName}! 👋
           </h1>
           <p className="mt-1 text-[14px] text-slate-500">
-            Build your work-verified profile and get matched to roles where your proven skills predict success.
+            Keep your profile complete so we can assign you client work.
           </p>
         </div>
 
@@ -306,7 +306,7 @@ export function CandidateHome() {
               <Sparkles className="h-5 w-5 text-brand" />
             </div>
             <div>
-              <h3 className="text-[15px] font-semibold text-slate-900">Use AI to build your work-verified profile</h3>
+              <h3 className="text-[15px] font-semibold text-slate-900">Use AI to fill in your profile</h3>
               <p className="mt-0.5 text-[13px] text-slate-600">
                 Import your background and let AI help highlight your skills, projects, and proven experience.
               </p>
@@ -348,7 +348,7 @@ export function CandidateHome() {
         {/* Tips */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <div className="border-b border-slate-100 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3">
-            <p className="text-[13px] font-semibold text-slate-900">Tips to stand out</p>
+            <p className="text-[13px] font-semibold text-slate-900">How to get assigned work</p>
           </div>
           <div className="p-4">
             <ul className="space-y-2.5">
@@ -377,7 +377,7 @@ export function CandidateHome() {
             <ProfileStrengthGauge label={strengthLabel} />
           </div>
           <p className="text-[12px] leading-relaxed text-slate-500">
-            Complete remaining steps to boost your visibility to employers.
+            Finish the remaining steps so we can assign you client work.
           </p>
           <button
             type="button"

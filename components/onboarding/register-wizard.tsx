@@ -306,7 +306,7 @@ export function RegisterWizard() {
               <ul className="mx-auto mt-5 max-w-xs space-y-2.5 text-left">
                 {[
                   { icon: Star, text: "Show the work you've done" },
-                  { icon: Briefcase, text: "Remote and on-site jobs" },
+                  { icon: Briefcase, text: "Remote and on-site client work" },
                   { icon: ShieldCheck, text: "We check identity before verifying" },
                 ].map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-2.5 text-[13px] text-slate-700">
@@ -420,7 +420,7 @@ export function RegisterWizard() {
               </div>
               <h2 className="text-[20px] font-bold text-slate-900">Tell us about your experience</h2>
               <p className="mt-2 text-[13px] text-slate-600">
-                This helps us match you with the right opportunities.
+                This helps us choose the right client work for you.
               </p>
               <div className="mt-6 grid grid-cols-2 gap-2.5">
                 {EXPERIENCE_LEVELS.map((exp) => (
@@ -629,7 +629,7 @@ export function RegisterWizard() {
               </div>
               <h2 className="text-[20px] font-bold text-slate-900">Create your profile</h2>
               <p className="mt-2 text-[13px] text-slate-600">
-                Add a few details to complete your profile and start getting matched.
+                Add a few details so our team can review your profile.
               </p>
               <ul className="mx-auto mt-4 mb-5 max-w-xs space-y-2 text-left">
                 {[
@@ -773,17 +773,17 @@ export function RegisterWizard() {
               <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-brand/10">
                 <PartyPopper className="h-10 w-10 text-brand" />
               </div>
-              <h2 className="text-[22px] font-bold text-slate-900">You&apos;re all set! 🎉</h2>
+              <h2 className="text-[22px] font-bold text-slate-900">Your profile is in</h2>
               <p className="mx-auto mt-3 max-w-sm text-[14px] leading-relaxed text-slate-600">
-                Your profile is ready. Our AI will start matching you with the best opportunities.
+                Our team will review it before we assign you any client work.
               </p>
               <div className="mt-5 rounded-xl bg-brand/5 p-4 text-left">
                 <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-brand">What&apos;s next?</p>
                 <ul className="space-y-2">
                   {[
-                    "Get matched with top clients",
-                    "Receive job invitations",
-                    "Grow your career and earnings",
+                    "Add your CV and ID so we can approve you",
+                    "We contact you when a project fits your skills",
+                    "You accept or decline each assignment",
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-[13px] text-slate-700">
                       <Check className="h-4 w-4 text-emerald-500" strokeWidth={3} />

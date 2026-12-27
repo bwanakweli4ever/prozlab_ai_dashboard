@@ -21,44 +21,9 @@ import type {
   FileUploadResponse,
   ProfileImageUpdateRequest,
   ProfileImageResponse,
-  PublicProzProfileWithReviews,
-  ProfileSearchResponse,
-  ProfileCategoriesResponse,
-  ProfileStatsResponse,
 } from "@/types/api"
 
 export const API_BASE_URL = resolveApiBaseUrl()
-
-const FRONTEND_HOSTNAMES = new Set(["prozlab.com", "www.prozlab.com"])
-const DEFAULT_BACKEND_API_BASE =
-  process.env.NODE_ENV === "development" ? "http://localhost:8000" : "https://api.prozlab.com"
-
-const getServerBackendBaseUrl = () => {
-  if (typeof window !== "undefined") return API_BASE_URL
-
-  const candidates = [
-    process.env.PROZLAB_BACKEND_URL,
-    process.env.NEXT_PUBLIC_API_URL,
-    DEFAULT_BACKEND_API_BASE,
-  ]
-
-  for (const candidate of candidates) {
-    if (!candidate) continue
-    try {
-      const trimmed = candidate.replace(/\/+$/, "")
-      const parsed = new URL(trimmed)
-      const hostname = parsed.hostname.toLowerCase()
-      if (FRONTEND_HOSTNAMES.has(hostname) || hostname === "app.prozlab.com") {
-        continue
-      }
-      return trimmed
-    } catch {
-      continue
-    }
-  }
-
-  return DEFAULT_BACKEND_API_BASE
-}
 
 // Helper to append ngrok bypass query param to avoid splash HTML
 const withNgrokBypass = (url: string) => {
@@ -559,144 +524,6 @@ export const emailApi = {
       return handleResponse<{ success: boolean; message: string }>(response)
     } catch (error) {
       console.error("Network error while sending verification notification:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-}
-
-// Public Profiles API
-export const publicApi = {
-  searchProfiles: async (params: any): Promise<ProfileSearchResponse> => {
-    try {
-      const searchParams = new URLSearchParams()
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          searchParams.append(key, String(value))
-        }
-      })
-
-      // Only show verified profiles in public listings
-      const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/verified-only?${searchParams}`))
-      return handleResponse<ProfileSearchResponse>(response)
-    } catch (error) {
-      console.error("Network error while searching profiles:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getProfile: async (profileId: string, includeUnverified = false): Promise<PublicProzProfileWithReviews> => {
-    try {
-      const response = await fetch(
-        withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/profiles/${profileId}?include_unverified=${includeUnverified}`),
-      )
-      return handleResponse<PublicProzProfileWithReviews>(response)
-    } catch (error) {
-      console.error("Network error while fetching profile:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getFeaturedProfiles: async (limit = 6): Promise<any> => {
-    try {
-      // Prefer verified-only for featured section
-      const url = withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/verified-only?limit=${limit}`)
-      const response = await fetch(url)
-      const data = await handleResponse<any>(response)
-      // Extra safety: filter to verified only client-side as well
-      if (Array.isArray(data?.items)) {
-        data.items = data.items.filter((p: any) => (p?.verification_status || '').toLowerCase() === 'verified')
-      }
-      return data
-    } catch (error) {
-      console.error("Network error while fetching featured profiles:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getCategories: async (): Promise<ProfileCategoriesResponse> => {
-    try {
-      const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/categories`))
-      return handleResponse<ProfileCategoriesResponse>(response)
-    } catch (error) {
-      console.error("Network error while fetching categories:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getStats: async (): Promise<ProfileStatsResponse> => {
-    try {
-      const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/stats`))
-      return handleResponse<ProfileStatsResponse>(response)
-    } catch (error) {
-      console.error("Network error while fetching stats:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getVerificationInfo: async (): Promise<any> => {
-    try {
-      const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/verification-info`))
-      return handleResponse<any>(response)
-    } catch (error) {
-      console.error("Network error while fetching verification info:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getVerifiedProfiles: async (params: any): Promise<ProfileSearchResponse> => {
-    try {
-      const searchParams = new URLSearchParams()
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          searchParams.append(key, String(value))
-        }
-      })
-
-      const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/verified-only?${searchParams}`))
-      return handleResponse<ProfileSearchResponse>(response)
-    } catch (error) {
-      console.error("Network error while fetching verified profiles:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getPendingVerificationProfiles: async (params: any): Promise<ProfileSearchResponse> => {
-    try {
-      const searchParams = new URLSearchParams()
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          searchParams.append(key, String(value))
-        }
-      })
-
-      const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/pending-verification?${searchParams}`))
-      return handleResponse<ProfileSearchResponse>(response)
-    } catch (error) {
-      console.error("Network error while fetching pending profiles:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getProfileReviews: async (profileId: string, page = 1, pageSize = 10): Promise<any[]> => {
-    try {
-      const response = await fetch(
-        withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/profiles/${profileId}/reviews?page=${page}&page_size=${pageSize}`),
-      )
-      return handleResponse<any[]>(response)
-    } catch (error) {
-      console.error("Network error while fetching profile reviews:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
-  },
-
-  getSearchSuggestions: async (query: string): Promise<any> => {
-    try {
-      const response = await fetch(
-        withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/search-suggestions?q=${encodeURIComponent(query)}`),
-      )
-      return handleResponse<any>(response)
-    } catch (error) {
-      console.error("Network error while fetching search suggestions:", error)
       throw new Error("Network error: Could not connect to the API.")
     }
   },
@@ -2048,91 +1875,30 @@ export const taskApi = {
   },
 }
 
-// Professional Profiles API
+// Expert directory. Admins only: experts are never listed publicly.
 export const prozProfilesApi = {
-  searchPublicProfiles: async (
+  searchProfiles: async (
     params: {
       page?: number
       page_size?: number
       query?: string
       location?: string
       specialty?: string
-      min_rating?: number
-      max_hourly_rate?: number
-      min_experience?: number
-      availability?: string
-      is_featured?: boolean
       verification_status?: string
-      show_unverified?: boolean
       sort_by?: string
       sort_order?: string
-    } = {}
+    },
+    token: string,
   ): Promise<any> => {
-    try {
-      const searchParams = new URLSearchParams()
-      
-      // Add all parameters to the search params
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          searchParams.append(key, value.toString())
-        }
-      })
-      
-      const queryString = searchParams.toString()
-      const isBrowser = typeof window !== "undefined"
-      let response: Response | null = null
-
-      const backendBase = getServerBackendBaseUrl()
-      const directUrl = withNgrokBypass(
-        `${backendBase}/api/v1/proz/public/profiles${queryString ? `?${queryString}` : ""}`,
-      )
-
-      const buildFallbackResponse = async () => {
-        const fallbackModule = await import("@/proz.json")
-        const fallbackPayload = fallbackModule.default ?? fallbackModule
-        return new Response(JSON.stringify(fallbackPayload), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        })
-      }
-
-      if (isBrowser) {
-        const proxyUrl = `/api/proz/public/profiles${queryString ? `?${queryString}` : ""}`
-
-        try {
-          response = await fetch(proxyUrl, { cache: "no-store" })
-
-          if (!response.ok) {
-            console.warn("Proxy fetch failed, falling back to direct API:", response.status)
-            response = null
-          }
-        } catch (proxyError) {
-          console.warn("Proxy fetch error, falling back to direct API:", proxyError)
-          response = null
-        }
-      }
-
-      if (!response) {
-        try {
-          response = await fetch(directUrl, {
-            cache: "no-store",
-          })
-        } catch (directError) {
-          console.warn("Direct API fetch error, using fallback dataset:", directError)
-          response = await buildFallbackResponse()
-        }
-      }
-
-      if (response && !response.ok) {
-        console.warn("Direct API returned non-OK status, using fallback dataset:", response.status)
-        response = await buildFallbackResponse()
-      }
-
-      return handleResponse<any>(response)
-    } catch (error) {
-      console.error("Network error while searching public profiles:", error)
-      throw new Error("Network error: Could not connect to the API.")
-    }
+    const searchParams = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) searchParams.append(key, String(value))
+    })
+    const response = await fetch(withNgrokBypass(`${API_BASE_URL}/api/v1/proz/public/profiles?${searchParams}`), {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+    return handleResponse<any>(response)
   },
 }
 
