@@ -470,7 +470,7 @@ export default function TasksPage() {
                   <CardContent className="space-y-4">
                     <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
-                    <div className="flex gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2 pt-2">
                       {task.status === "assigned" && (
                         <>
                           <Button
@@ -582,7 +582,7 @@ export default function TasksPage() {
                   <CardContent className="space-y-4">
                     <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
-                    <div className="flex gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2 pt-2">
                       {task.status === "assigned" && (
                         <>
                           <Button
@@ -659,7 +659,7 @@ export default function TasksPage() {
                   <CardContent className="space-y-4">
                     <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
-                    <div className="flex gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2 pt-2">
                       {task.status === "accepted" && (
                         <Button
                           size="sm"
@@ -726,7 +726,7 @@ export default function TasksPage() {
                   <CardContent className="space-y-4">
                     <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
-                    <div className="flex gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2 pt-2">
                       <Button size="sm" variant="outline">
                         Download Invoice
                       </Button>
