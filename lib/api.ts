@@ -1225,18 +1225,10 @@ export const adminApi = {
         }),
       })
       return handleResponse<any>(response)
-    } catch (networkError) {
-      console.warn("Network error during profile verification:", networkError)
-      // Return a special response for network errors instead of throwing
-      return {
-        success: false,
-        message: "Network error: Could not connect to the API.",
-        isNetworkError: true,
-        profileId,
-        verificationStatus,
-        adminNotes,
-        rejectionReason
-      }
+    } catch (error) {
+      // Show the reason, so an approval that failed never looks saved
+      if (error instanceof TypeError) throw new Error("Could not reach the server. Nothing was changed.")
+      throw error
     }
   },
 
@@ -1583,15 +1575,8 @@ export const taskApi = {
       })
       return handleResponse<any>(response)
     } catch (error) {
-      console.warn("Service requests admin endpoint not available, returning fallback data:", error)
-      // Return fallback data when endpoint is not available
-      return {
-        requests: [],
-        total_count: 0,
-        page: page,
-        page_size: pageSize,
-        total_pages: 0,
-      }
+      console.error("Could not load service requests:", error)
+      throw error
     }
   },
 
@@ -1656,18 +1641,8 @@ export const taskApi = {
       })
       return handleResponse<any>(response)
     } catch (error) {
-      console.warn("Admin task stats endpoint not available, returning fallback data:", error)
-      // Return fallback data when endpoint is not available
-      return {
-        total_requests: 0,
-        pending_requests: 0,
-        assigned_requests: 0,
-        completed_requests: 0,
-        urgent_requests: 0,
-        unassigned_requests: 0,
-        active_professionals: 0,
-        requests_this_week: 0,
-      }
+      console.error("Could not load request stats:", error)
+      throw error
     }
   },
 
@@ -2065,9 +2040,10 @@ export const taskApi = {
         client_email: string
         status: string
         priority: string
-        created_at: string
+        created_at: string | null
       }>
       total: number
+      hidden_spam?: number
     }>(response)
   },
 }

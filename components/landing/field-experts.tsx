@@ -10,11 +10,11 @@ export function FieldExpertsSection() {
         <div className="min-w-0">
           <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#FDBA74]">Field experts</p>
           <h2 className="mt-3 text-[2.2rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3rem]">
-            Verified pros,
-            <span className="block text-[#FDBA74]">on the way.</span>
+            Someone on site
+            <span className="block text-[#FDBA74]">when remote isn&apos;t enough.</span>
           </h2>
           <p className="mt-5 max-w-md text-[17px] leading-relaxed text-slate-300">
-            When a job needs hands, a vetted technician from the Prozlab network goes on site. We schedule it and stay
+            When a job needs hands, a technician from the Prozlab network goes on site. We schedule the visit and stay
             on it until it&apos;s done.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">

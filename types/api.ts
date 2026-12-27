@@ -223,7 +223,7 @@ export interface VerificationStatsAdmin {
   rejected_profiles: number
   profiles_this_week: number
   verifications_this_week: number
-  avg_verification_time_hours: number
+  avg_verification_time_hours?: number | null
   pending_oldest_date?: string
   pending_skill_reviews?: number
   verified_skills?: number
@@ -300,6 +300,8 @@ export interface ServiceRequestCreate {
   location_preference?: string
   remote_work_allowed?: boolean
   priority?: "low" | "medium" | "high" | "urgent"
+  /** Hidden form field; only bots fill it in */
+  contact_fax?: string
 }
 
 export interface ServiceRequestResponse extends ServiceRequestCreate {

@@ -211,11 +211,11 @@ export default function BrowseProz() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <header className="fixed top-0 left-0 right-0 z-50 bg-blue-500 dark:bg-blue-600 text-white border-b border-blue-600/20 shadow-sm">
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 bg-white text-slate-900">
         <div className="container mx-auto px-4 sm:px-6 py-4 md:py-5">
           <div className="flex items-center space-x-4">
             <Link href="/">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 p-2"><ArrowLeft className="w-4 h-4" /></Button>
+              <Button variant="ghost" size="sm" aria-label="Back to home" className="p-2 text-slate-700 hover:bg-slate-100"><ArrowLeft className="w-4 h-4" /></Button>
             </Link>
             <Link href="/" className="flex items-center">
               <ProzLabLogo size="md" />
@@ -266,7 +266,7 @@ export default function BrowseProz() {
                 <div>
                   <Label className="text-sm font-medium text-gray-900 dark:text-white mb-2 block">Availability</Label>
                   <div className="space-y-3">
-                    {AVAILABILITY_OPTIONS.map((avail) => (
+                    {AVAILABILITY_OPTIONS.filter((option) => option !== "Not available").map((avail) => (
                       <div key={avail} className="flex items-center space-x-2">
                         <Checkbox id={`m-${avail}`} checked={selectedAvailability.includes(avail)} onCheckedChange={() => handleAvailabilityChange(avail)} className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500" />
                         <Label htmlFor={`m-${avail}`} className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{avail}</Label>
@@ -318,7 +318,7 @@ export default function BrowseProz() {
                   <div>
                     <Label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Availability</Label>
                     <div className="space-y-3">
-                      {AVAILABILITY_OPTIONS.map((avail) => (
+                      {AVAILABILITY_OPTIONS.filter((option) => option !== "Not available").map((avail) => (
                         <div key={avail} className="flex items-center space-x-2">
                           <Checkbox id={avail} checked={selectedAvailability.includes(avail)} onCheckedChange={() => handleAvailabilityChange(avail)} className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500" />
                           <Label htmlFor={avail} className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{avail}</Label>

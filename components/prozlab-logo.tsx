@@ -25,7 +25,7 @@ export function ProzLabLogo({ size = "md", showText = true, className }: ProzLab
     <div className={cn("flex items-center", className)}>
       <Image
         src="/images/prozlab-logo.png"
-        alt="ProzLab Logo"
+        alt="Prozlab Consulting logo"
         height={height}
         width={width}
         className="object-contain"

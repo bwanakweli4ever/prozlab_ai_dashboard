@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 
 import { ProzLabLogo } from "@/components/prozlab-logo"
+import { CONTACT } from "@/lib/contact"
 
 export type LegalSection = {
   id: string
@@ -86,8 +87,16 @@ export function LegalPage({
                 Send us a message through our{" "}
                 <Link href="/request-service" className="font-medium text-brand hover:underline">
                   contact form
-                </Link>{" "}
-                and we&apos;ll get back to you.
+                </Link>
+                , email{" "}
+                <a href={`mailto:${CONTACT.email}`} className="font-medium text-brand hover:underline">
+                  {CONTACT.email}
+                </a>{" "}
+                or call{" "}
+                <a href={CONTACT.phoneHref} className="whitespace-nowrap font-medium text-brand hover:underline">
+                  {CONTACT.phone}
+                </a>
+                .
               </p>
             </section>
           </div>

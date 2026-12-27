@@ -21,7 +21,7 @@ export default function AdminLayout({
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated) {
-        router.replace("/")
+        router.replace("/login")
       } else if (!user?.is_superuser) {
         router.replace("/dashboard")
       }

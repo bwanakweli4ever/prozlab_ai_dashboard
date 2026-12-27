@@ -34,6 +34,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { cn, getProfileImageUrl } from "@/lib/utils"
 import { useAuth } from "@/contexts/auth-context"
+import { parseApiDate } from "@/lib/admin-stats"
 import { resumeApi } from "@/lib/api"
 import { useState } from "react"
 
@@ -150,7 +151,7 @@ function ScoreRing({ score, size = 56 }: { score: number; size?: number }) {
 }
 
 function daysAgo(dateStr: string) {
-  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000)
+  const days = Math.floor((Date.now() - (parseApiDate(dateStr)?.getTime() ?? Date.now())) / 86400000)
   if (days <= 0) return "Today"
   if (days === 1) return "1 day ago"
   return `${days} days ago`
@@ -233,6 +234,12 @@ export function TalentVerificationBoard({
     { id: "top_rated", label: "Top Rated", count: stats.topRated },
   ]
 
+  // Same two steps the API checks before it accepts an approval
+  const missing = [
+    reviewChecklist.identity ? null : "proof of identity",
+    selectedProfile?.resume_filename ? null : "a CV",
+  ].filter((item): item is string => item !== null)
+
   return (
     <div className="flex min-h-[calc(100vh-4rem)] gap-0">
       <div className={cn("min-w-0 flex-1 space-y-5 pb-8 pr-0 transition-all", selectedProfile && "xl:pr-[380px]")}>
@@ -241,7 +248,7 @@ export function TalentVerificationBoard({
           <div>
             <h1 className="text-[26px] font-bold tracking-tight text-slate-900">Talent Verification</h1>
             <p className="mt-1 text-[14px] text-slate-500">
-              Review work-verified professionals before they go live — hire based on proof, not interviews.
+              Check each person's ID and CV before you mark them verified.
             </p>
           </div>
           <div className="relative w-full sm:w-72">
@@ -259,7 +266,7 @@ export function TalentVerificationBoard({
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {[
             { label: "Pending Review", value: stats.pending, sub: "Awaiting action", icon: Clock, accent: "text-amber-600 bg-amber-50" },
-            { label: "Approved", value: stats.approved, sub: "Live on platform", icon: CheckCircle2, accent: "text-emerald-600 bg-emerald-50" },
+            { label: "Approved", value: stats.approved, sub: "Marked verified", icon: CheckCircle2, accent: "text-emerald-600 bg-emerald-50" },
             { label: "Rejected", value: stats.rejected, sub: "Declined", icon: XCircle, accent: "text-red-600 bg-red-50" },
             { label: "Need More Info", value: stats.needMoreInfo, sub: "Incomplete", icon: Briefcase, accent: "text-orange-600 bg-orange-50" },
             { label: "Verification Rate", value: `${stats.verificationRate}%`, sub: "Approval ratio", icon: BadgeCheck, accent: "text-brand bg-brand/10" },
@@ -400,7 +407,7 @@ export function TalentVerificationBoard({
                           {profile.first_name} {profile.last_name}
                         </p>
                         {profile.verification_status === "verified" && (
-                          <BadgeCheck className="h-4 w-4 shrink-0 text-sky-500" />
+                          <BadgeCheck className="h-4 w-4 shrink-0 text-sky-500" aria-label="Marked verified" />
                         )}
                       </div>
                       <p className="truncate text-[12px] text-slate-500">{title}</p>
@@ -423,6 +430,11 @@ export function TalentVerificationBoard({
                   )}
 
                   <div className="mt-3 flex flex-wrap gap-2">
+                    {profile.verification_status === "verified" && !assessmentOk && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-medium text-amber-900">
+                        Evidence not checked
+                      </span>
+                    )}
                     {portfolioOk && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
                         <Check className="h-3 w-3" /> Portfolio
@@ -565,11 +577,8 @@ export function TalentVerificationBoard({
                 <div className="border-b border-slate-100 px-4 py-3">
                   <div className="mb-2 flex items-center justify-between">
                     <p className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-700">
-                      <Sparkles className="h-3.5 w-3.5 text-brand" /> AI Verification Summary
+                      <Sparkles className="h-3.5 w-3.5 text-brand" /> What we have on file
                     </p>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                      Low Risk
-                    </span>
                   </div>
                   <ul className="space-y-1.5">
                     {aiSummary.map((line, i) => (
@@ -647,10 +656,13 @@ export function TalentVerificationBoard({
                     className="min-h-[50px] rounded-lg border-slate-200 text-[12px]"
                   />
                 )}
+                {selectedProfile.verification_status !== "verified" && missing.length > 0 && (
+                  <p className="text-[13px] text-amber-900">Can&apos;t approve yet. Still missing: {missing.join(" and ")}.</p>
+                )}
                 <Button
                   className="h-11 w-full rounded-xl bg-brand text-[14px] font-semibold hover:bg-brand/90"
                   onClick={onApprove}
-                  disabled={actionLoading || selectedProfile.verification_status === "verified"}
+                  disabled={actionLoading || selectedProfile.verification_status === "verified" || missing.length > 0}
                 >
                   {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="mr-2 h-4 w-4" /> Approve</>}
                 </Button>

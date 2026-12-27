@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useAuth } from "@/contexts/auth-context"
-import { adminApi, emailApi } from "@/lib/api"
+import { adminApi } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
 import {
   TalentVerificationBoard,
@@ -243,7 +243,7 @@ export default function AdminVerificationsPage() {
         setReviewScore(skill.profile.verification_score || matchScore(enriched))
 
         const summary: string[] = []
-        if (hasPortfolio) summary.push("Portfolio appears authentic")
+        if (hasPortfolio) summary.push("Portfolio or work link provided")
         if (enriched.linkedin) summary.push("LinkedIn profile linked")
         if (enriched.website) summary.push("Personal website provided")
         if (skill.profile.verification_score >= 70) summary.push(`Verification score: ${skill.profile.verification_score}%`)
@@ -274,7 +274,7 @@ export default function AdminVerificationsPage() {
 
     setActionLoading(true)
     try {
-      const result = await adminApi.verifyProfile(
+      await adminApi.verifyProfile(
         selectedProfile.id,
         status,
         token,
@@ -282,31 +282,19 @@ export default function AdminVerificationsPage() {
         status === "rejected" ? rejectionReason : undefined
       )
 
-      if (result?.isNetworkError) {
-        toast({ title: "Offline mode", description: "Updated locally" })
-      } else {
-        toast({
-          title: status === "verified" ? "Approved" : status === "rejected" ? "Rejected" : "Changes requested",
-        })
-      }
-
-      try {
-        await emailApi.sendVerificationNotification(
-          selectedProfile.email,
-          selectedProfile.first_name,
-          selectedProfile.last_name,
-          status === "verified" ? "verified" : status === "rejected" ? "rejected" : "pending",
-          adminNotes || undefined,
-          status === "rejected" ? rejectionReason : undefined
-        )
-      } catch {
-        /* non-blocking */
-      }
+      toast({
+        title: status === "verified" ? "Approved" : status === "rejected" ? "Rejected" : "Changes requested",
+        description: "They'll get an email about it.",
+      })
 
       setSelectedProfile(null)
       await loadProfiles()
-    } catch {
-      toast({ title: "Action failed", variant: "destructive" })
+    } catch (error) {
+      toast({
+        title: "Nothing was changed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      })
     } finally {
       setActionLoading(false)
     }

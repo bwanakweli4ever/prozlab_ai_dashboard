@@ -17,22 +17,23 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/use-toast"
+import { CONTACT } from "@/lib/contact"
 
 const STEPS = [
   {
     icon: UserCog,
     title: "Request Review",
-    description: "Our team will review your request and match you with work-verified professionals.",
+    description: "Our team reads your request and contacts you by email or phone.",
   },
   {
     icon: Target,
-    title: "Professional Matching",
-    description: "We'll connect you with verified professionals who match your requirements.",
+    title: "Plan and price",
+    description: "We agree what needs doing and put the scope and price in writing.",
   },
   {
     icon: Rocket,
-    title: "Project Kickoff",
-    description: "Once matched, you can start collaborating with your assigned professional.",
+    title: "Work starts",
+    description: "Your engineer gets to work, and someone comes on site if the job needs it.",
   },
 ] as const
 
@@ -90,7 +91,7 @@ function RequestServiceSuccessContent() {
             Request Submitted Successfully!
           </h1>
           <p className="mt-2 text-[15px] text-slate-500">
-            Your service request has been received and is being processed.
+            We have your request.
           </p>
         </div>
 
@@ -156,10 +157,9 @@ function RequestServiceSuccessContent() {
               <div className="flex gap-3">
                 <div className="mt-0.5 text-amber-500">⚠️</div>
                 <div>
-                  <p className="font-semibold text-amber-900">Important Note</p>
+                  <p className="font-semibold text-amber-900">Urgent?</p>
                   <p className="mt-1 text-[13px] leading-relaxed text-amber-800">
-                    You will receive an email confirmation shortly. Please check your spam folder if you
-                    don&apos;t see it in your inbox. Questions? Just reply to that email.
+                    Need us sooner? Call {CONTACT.phone} or email {CONTACT.email} and mention your request ID.
                   </p>
                 </div>
               </div>
@@ -193,7 +193,7 @@ function RequestServiceSuccessContent() {
         {/* Security footer */}
         <div className="mt-8 flex items-center justify-center gap-2 text-[12px] text-slate-500">
           <ShieldCheck className="h-4 w-4 text-brand" />
-          <span>Your data is secure with us. We use industry-standard encryption to protect your information.</span>
+          <Link href="/privacy" className="hover:underline">How we use your information</Link>
         </div>
       </div>
     </div>

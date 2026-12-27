@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, ArrowUpRight, Check, Menu } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Check, Mail, Menu, Phone } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -12,6 +12,7 @@ import { ServiceDeskPreview } from "@/components/landing/service-desk-preview"
 import { FieldExpertsSection } from "@/components/landing/field-experts"
 import { CASE_STUDIES, CLIENT_LOGOS, PROCESS_STEPS, SERVICES } from "@/components/landing/it-services-content"
 import { BOOK_DEMO_URL } from "@/lib/constants"
+import { CONTACT } from "@/lib/contact"
 import { useAuth } from "@/contexts/auth-context"
 
 const navLinks = [
@@ -45,6 +46,12 @@ export function ItServicesLandingPage() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={CONTACT.phoneHref}
+              className="hidden items-center gap-1.5 whitespace-nowrap px-3 py-2 text-[14px] font-medium text-slate-600 hover:text-slate-900 lg:inline-flex"
+            >
+              <Phone className="h-4 w-4" aria-hidden /> {CONTACT.phone}
+            </a>
             <Link
               href={account.href}
               className={
@@ -84,6 +91,9 @@ export function ItServicesLandingPage() {
                       {link.label}
                     </Link>
                   ))}
+                  <a href={CONTACT.phoneHref} className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900">
+                    Call {CONTACT.phone}
+                  </a>
                 </nav>
               </SheetContent>
             </Sheet>
@@ -169,7 +179,7 @@ export function ItServicesLandingPage() {
                 className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-indigo-200/60 via-white/0 to-orange-100/60 blur-2xl"
               />
               <ServiceDeskPreview />
-              {/* The on-site visit from the demo queue (ticket PZ-1044), shown as the field expert's card */}
+              {/* The on-site visit from the example queue (ticket PZ-1044) */}
               <div className="absolute -bottom-7 -left-6 hidden w-[290px] items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-2.5 pr-4 shadow-[0_16px_40px_-16px_rgba(15,23,42,0.35)] backdrop-blur lg:flex">
                 <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl">
                   <Image
@@ -181,7 +191,7 @@ export function ItServicesLandingPage() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-slate-900">Field expert booked</p>
+                  <p className="text-[13px] font-semibold text-slate-900">Example: on-site visit</p>
                   <p className="truncate text-[12px] text-slate-500">Real estate office · Tampa, FL</p>
                 </div>
               </div>
@@ -284,7 +294,15 @@ export function ItServicesLandingPage() {
         <section className="pb-16 sm:pb-24">
           <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-brand px-6 py-10 text-white sm:flex-row sm:items-center sm:px-12">
-              <h2 className="text-[1.6rem] font-bold leading-tight sm:text-[2rem]">Start with a 30-minute IT review.</h2>
+              <div>
+                <h2 className="text-[1.6rem] font-bold leading-tight sm:text-[2rem]">Start with a 30-minute IT review.</h2>
+                <p className="mt-3 text-[15px] text-white">
+                  Or call{" "}
+                  <a href={CONTACT.phoneHref} className="whitespace-nowrap font-semibold underline underline-offset-4">
+                    {CONTACT.phone}
+                  </a>
+                </p>
+              </div>
               <Button asChild className="h-12 shrink-0 rounded-lg bg-white px-6 text-[15px] font-semibold text-brand-dark hover:bg-indigo-50">
                 <a href={BOOK_DEMO_URL} target="_blank" rel="noopener noreferrer">
                   Book your call
@@ -296,17 +314,48 @@ export function ItServicesLandingPage() {
       </main>
 
       <footer className="border-t border-slate-100">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-10 text-[14px] text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-          <Link href="/" aria-label="Prozlab Consulting home">
-            <ProzLabLogo size="sm" />
-          </Link>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
-            <Link href="#services" className="hover:text-slate-900">Services</Link>
-            <Link href="/proz" className="hover:text-slate-900">Expert directory</Link>
-            <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-            <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-          </nav>
-          <p>&copy; {new Date().getFullYear()} Prozlab Consulting</p>
+        <div className="mx-auto max-w-[1200px] px-4 py-12 text-[14px] text-slate-600 sm:px-6 lg:px-8">
+          <div className="grid gap-10 sm:grid-cols-3">
+            <Link href="/" aria-label="Prozlab Consulting home">
+              <ProzLabLogo size="sm" />
+            </Link>
+            <div>
+              <h2 className="font-semibold text-slate-900">Talk to us</h2>
+              <ul className="mt-3 space-y-2">
+                <li>
+                  <a href={CONTACT.phoneHref} className="inline-flex items-center gap-2 hover:text-slate-900">
+                    <Phone className="h-4 w-4 text-brand" aria-hidden /> {CONTACT.phone}
+                  </a>
+                </li>
+                <li>
+                  <a href={`mailto:${CONTACT.email}`} className="inline-flex items-center gap-2 hover:text-slate-900">
+                    <Mail className="h-4 w-4 text-brand" aria-hidden /> {CONTACT.email}
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="font-semibold text-slate-900">Work with us as a field expert</h2>
+              <ul className="mt-3 space-y-2">
+                <li>
+                  <a href={`mailto:${CONTACT.talentEmail}`} className="inline-flex items-center gap-2 hover:text-slate-900">
+                    <Mail className="h-4 w-4 text-brand" aria-hidden /> {CONTACT.talentEmail}
+                  </a>
+                </li>
+                <li>
+                  <Link href="/register" className="hover:text-slate-900">Apply online</Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6">
+            <p>&copy; {new Date().getFullYear()} Prozlab Consulting</p>
+            <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
+              <Link href="#services" className="hover:text-slate-900">Services</Link>
+              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
+              <Link href="/terms" className="hover:text-slate-900">Terms</Link>
+            </nav>
+          </div>
         </div>
       </footer>
     </div>

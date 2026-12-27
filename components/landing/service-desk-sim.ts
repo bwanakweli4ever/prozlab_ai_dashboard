@@ -66,7 +66,7 @@ export const INITIAL_DESK_STATE: DeskState = {
     { num: 1046, subject: "Outlook not syncing on the front-desk PC", area: "Help desk", client: "Dental clinic · Austin, TX", onSite: false, fixMinutes: 5, status: "waiting", openedAt: SIM_START - 1 },
     { num: 1045, subject: "Comcast outage: switch to backup internet", area: "Network", client: "Law firm · Denver, CO", onSite: false, fixMinutes: 9, status: "helping", openedAt: SIM_START - 9, startedAt: SIM_START - 6 },
     { num: 1044, subject: "Install Wi-Fi access points in the new suite", area: "Field expert", client: "Real estate office · Tampa, FL", onSite: true, fixMinutes: 10, status: "scheduled", openedAt: SIM_START - 25 },
-    { num: 1043, subject: "HIPAA-compliant email for a new hire", area: "Sys admin", client: "Medical practice · Nashville, TN", onSite: false, fixMinutes: 8, status: "helping", openedAt: SIM_START - 14, startedAt: SIM_START - 3 },
+    { num: 1043, subject: "Set up email for a new hire", area: "Sys admin", client: "Medical practice · Nashville, TN", onSite: false, fixMinutes: 8, status: "helping", openedAt: SIM_START - 14, startedAt: SIM_START - 3 },
     { num: 1042, subject: "Fake invoice email reported by staff", area: "Security", client: "Property manager · Dallas, TX", onSite: false, fixMinutes: 11, status: "resolved", openedAt: SIM_START - 40, startedAt: SIM_START - 39, resolvedAt: SIM_START - 28 },
   ],
 }

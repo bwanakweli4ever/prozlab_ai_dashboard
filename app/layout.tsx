@@ -25,7 +25,7 @@ const raleway = Raleway({
 export const metadata: Metadata = {
   title: "Prozlab Consulting — IT, Websites & Software",
   description:
-    "Managed IT, networks, security, websites, custom software and AI agents for businesses across the US, backed by a verified pool of field experts.",
+    "Managed IT, networks, security, websites, custom software and AI agents for businesses across the US, with field experts on site when needed.",
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -45,7 +45,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${raleway.className} ${inter.variable}`} suppressHydrationWarning>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <AppRecovery />
           <AuthProvider>
             <ProfileProvider>

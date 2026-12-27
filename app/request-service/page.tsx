@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/use-toast"
 import { ProzLabLogo } from "@/components/prozlab-logo"
 import { taskApi } from "@/lib/api"
+import { CONTACT } from "@/lib/contact"
 import type { ServiceRequestCreate } from "@/types/api"
 
 export default function RequestServicePage() {
@@ -24,6 +25,8 @@ export default function RequestServicePage() {
   const [description, setDescription] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
+  // Hidden from people; only bots fill it in
+  const [fax, setFax] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -58,6 +61,8 @@ export default function RequestServicePage() {
       if (email.trim()) payload.client_email = email.trim()
       if (phone.trim()) payload.client_phone = phone.trim()
 
+      if (fax) payload.contact_fax = fax
+
       const response = await taskApi.createServiceRequest(payload)
       router.push(`/request-service/success?id=${response.id}`)
     } catch (error) {
@@ -83,7 +88,7 @@ export default function RequestServicePage() {
             href="/register"
             className="text-[13px] font-medium text-slate-600 transition-colors hover:text-brand"
           >
-            I&apos;m a Professional
+            I&apos;m a field expert
           </Link>
         </div>
       </header>
@@ -94,10 +99,20 @@ export default function RequestServicePage() {
             <Briefcase className="h-7 w-7 text-brand" />
           </div>
           <h1 className="text-[1.75rem] font-bold tracking-tight text-slate-900 sm:text-[2rem]">
-            Request a professional
+            Request IT support
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
             Tell us what you need. Only a short description and your email or phone are required.
+          </p>
+          <p className="mt-2 text-[15px] text-slate-600">
+            Prefer to talk? Call{" "}
+            <a href={CONTACT.phoneHref} className="whitespace-nowrap font-semibold text-brand hover:underline">
+              {CONTACT.phone}
+            </a>{" "}
+            or email{" "}
+            <a href={`mailto:${CONTACT.email}`} className="font-semibold text-brand hover:underline">
+              {CONTACT.email}
+            </a>
           </p>
         </div>
 
@@ -193,12 +208,23 @@ export default function RequestServicePage() {
               />
             </div>
           </div>
+          <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
+            <label htmlFor="contact_fax">Leave this empty</label>
+            <input
+              id="contact_fax"
+              name="contact_fax"
+              tabIndex={-1}
+              autoComplete="off"
+              value={fax}
+              onChange={(e) => setFax(e.target.value)}
+            />
+          </div>
           <p className="text-[12px] text-slate-500">Provide at least one: email or phone.</p>
 
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-12 w-full rounded-xl bg-brand text-[15px] font-semibold shadow-md shadow-indigo-200 hover:bg-brand-dark"
+            className="h-12 w-full rounded-xl bg-brand text-[15px] font-semibold text-white shadow-md shadow-indigo-200 hover:bg-brand-dark"
           >
             {isLoading ? (
               <>

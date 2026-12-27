@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils"
 import { ProzLabLogo } from "@/components/prozlab-logo"
-import { Shield } from "lucide-react"
+import { CONTACT } from "@/lib/contact"
+import { Mail } from "lucide-react"
 import Link from "next/link"
 
 const TOTAL_STEPS = 7
@@ -61,10 +62,10 @@ export function OnboardingShell({
           </div>
 
           <div className="hidden items-center gap-2 text-[11px] text-slate-500 sm:flex">
-            <Shield className="h-4 w-4 text-brand" />
-            <span className="max-w-[140px] leading-tight">
-              Secure &amp; Private — Your data is safe with us
-            </span>
+            <Mail className="h-4 w-4 text-brand" aria-hidden />
+            <a href={`mailto:${CONTACT.talentEmail}`} className="hover:text-slate-800">
+              {CONTACT.talentEmail}
+            </a>
           </div>
         </div>
 

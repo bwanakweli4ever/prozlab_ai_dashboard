@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useState } from "react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -12,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Loader2, Plus, Users, Clock, AlertTriangle, TrendingUp, BarChart3, PieChart, Activity, Calendar, Target, CheckCircle, XCircle, AlertCircle } from "lucide-react"
 import { toast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
+import { countByDay, countByMonth, type CountPoint, isLikelySpam, parseApiDate } from "@/lib/admin-stats"
 import { taskApi, prozProfilesApi } from "@/lib/api"
 import { ServiceRequestDetailDialog } from "@/components/admin/service-request-detail-dialog"
 import toastHot from "react-hot-toast"
@@ -34,6 +36,7 @@ function AdminTasksPageContent() {
     requests_this_week: 0,
   })
   const [searchTerm, setSearchTerm] = useState("")
+  const [showSpam, setShowSpam] = useState(false)
   const [loadingButtons, setLoadingButtons] = useState<{[key: string]: boolean}>({})
   const [assignDialogOpen, setAssignDialogOpen] = useState(false)
   const [selectedRequestId, setSelectedRequestId] = useState<string>("")
@@ -51,84 +54,55 @@ function AdminTasksPageContent() {
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [analyticsData, setAnalyticsData] = useState({
-    completionRate: 0,
-    averageCompletionTime: 0,
+    totalRequests: 0,
+    completionRate: null as number | null,
+    averageCompletionTime: null as number | null,
     topPerformingProfessionals: [] as any[],
-    taskTrends: [] as any[],
     statusDistribution: {
       pending: 0,
       in_progress: 0,
       completed: 0,
       cancelled: 0
     },
-    weeklyStats: [] as any[],
-    monthlyStats: [] as any[]
+    weeklyStats: [] as CountPoint[],
+    monthlyStats: [] as CountPoint[]
   })
 
-  // Calculate analytics data from existing data
+  // Analytics counted from the loaded requests and assignments
   const calculateAnalytics = () => {
-    const allTasks = [...serviceRequests, ...taskAssignments]
-    const completedTasks = allTasks.filter(task => task.status === 'completed' || task.verification_status === 'completed')
-    const totalTasks = allTasks.length
-    
-    // Calculate completion rate
-    const completionRate = totalTasks > 0 ? (completedTasks.length / totalTasks) * 100 : 0
-    
-    // Calculate average completion time (mock calculation)
-    const averageCompletionTime = completedTasks.length > 0 ? 
-      completedTasks.reduce((sum, task) => {
-        const created = new Date(task.created_at || task.assignment_date)
-        const completed = new Date(task.completed_at || task.updated_at)
-        return sum + (completed.getTime() - created.getTime()) / (1000 * 60 * 60 * 24) // days
-      }, 0) / completedTasks.length : 0
-    
-    // Calculate status distribution
-    const statusDistribution = {
-      pending: allTasks.filter(task => task.status === 'pending' || task.verification_status === 'pending').length,
-      in_progress: allTasks.filter(task => task.status === 'in_progress' || task.verification_status === 'in_progress').length,
-      completed: completedTasks.length,
-      cancelled: allTasks.filter(task => task.status === 'cancelled' || task.verification_status === 'cancelled').length
+    const requests = serviceRequests.filter((r) => !isLikelySpam(r))
+    const withStatus = (...statuses: string[]) => requests.filter((r) => statuses.includes(r.status)).length
+    const finished = taskAssignments.filter((a) => a.status === "completed" && a.completed_at)
+
+    const days = finished.flatMap((a) => {
+      const start = parseApiDate(a.assigned_at)
+      const end = parseApiDate(a.completed_at)
+      return start && end ? [(end.getTime() - start.getTime()) / 86400000] : []
+    })
+
+    const byProfessional = new Map<string, any>()
+    for (const a of finished) {
+      const entry = byProfessional.get(a.proz_id) ?? { id: a.proz_id, name: a.professional_name, completedTasks: 0 }
+      entry.completedTasks += 1
+      byProfessional.set(a.proz_id, entry)
     }
-    
-    // Mock weekly stats (last 7 days)
-    const weeklyStats = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date()
-      date.setDate(date.getDate() - i)
-      return {
-        date: date.toISOString().split('T')[0],
-        completed: Math.floor(Math.random() * 5) + 1,
-        pending: Math.floor(Math.random() * 3) + 1
-      }
-    }).reverse()
-    
-    // Mock monthly stats (last 12 months)
-    const monthlyStats = Array.from({ length: 12 }, (_, i) => {
-      const date = new Date()
-      date.setMonth(date.getMonth() - i)
-      return {
-        month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-        completed: Math.floor(Math.random() * 20) + 5,
-        pending: Math.floor(Math.random() * 10) + 2
-      }
-    }).reverse()
-    
-    // Mock top performing professionals
-    const topPerformingProfessionals = professionals.slice(0, 5).map((prof, index) => ({
-      id: prof.id,
-      name: `${prof.first_name || prof.name} ${prof.last_name || ''}`,
-      completedTasks: Math.floor(Math.random() * 20) + 5,
-      rating: (Math.random() * 2 + 3).toFixed(1),
-      completionRate: Math.floor(Math.random() * 30) + 70
-    }))
-    
+
     setAnalyticsData({
-      completionRate: Math.round(completionRate * 100) / 100,
-      averageCompletionTime: Math.round(averageCompletionTime * 100) / 100,
-      topPerformingProfessionals,
-      taskTrends: weeklyStats,
-      statusDistribution,
-      weeklyStats,
-      monthlyStats
+      totalRequests: requests.length,
+      completionRate: requests.length > 0 ? Math.round((withStatus("completed") / requests.length) * 100) : null,
+      averageCompletionTime:
+        days.length > 0 ? Math.round((days.reduce((sum, d) => sum + d, 0) / days.length) * 10) / 10 : null,
+      topPerformingProfessionals: Array.from(byProfessional.values())
+        .sort((a, b) => b.completedTasks - a.completedTasks)
+        .slice(0, 5),
+      statusDistribution: {
+        pending: withStatus("pending"),
+        in_progress: withStatus("assigned", "accepted", "in_progress"),
+        completed: withStatus("completed"),
+        cancelled: withStatus("cancelled", "rejected"),
+      },
+      weeklyStats: countByDay(finished.map((a) => a.completed_at)),
+      monthlyStats: countByMonth(finished.map((a) => a.completed_at)),
     })
   }
 
@@ -180,11 +154,11 @@ function AdminTasksPageContent() {
     await loadProfessionals()
   }
 
-  const handleAIMatch = async (requestId: string) => {
+  const handleAIMatch = async (requestId: string): Promise<any[]> => {
     try {
       if (!token) {
         toast({ title: "Error", description: "Authentication required", variant: "destructive" })
-        return
+        return []
       }
       setAiMatching(true)
       setSelectedRequestId(requestId)
@@ -198,10 +172,12 @@ function AdminTasksPageContent() {
       console.log("AI match normalized results:", normalized)
       setAiMatches(normalized)
       toast({ title: "AI Match Complete", description: `Found ${normalized?.length || 0} candidates` })
+      return normalized
     } catch (e) {
       console.error("AI match error", e)
       setAiMatches([])
       toast({ title: "AI Match Failed", description: "Could not fetch matches", variant: "destructive" })
+      return []
     } finally {
       setAiMatching(false)
     }
@@ -232,30 +208,11 @@ function AdminTasksPageContent() {
       const apiProfessionals = response.profiles || response.results || response || []
       console.log("API professionals array:", apiProfessionals)
       
-      if (apiProfessionals.length > 0) {
-        setProfessionals(apiProfessionals)
-        console.log(`Loaded ${apiProfessionals.length} professionals from API`)
-      } else {
-        // If API returns empty array, show fallback professionals
-        console.log("No professionals from API, using fallback data")
-        setProfessionals([
-          { id: "1", first_name: "John", last_name: "Doe", bio: "Web Development Expert", rating: 4.8, location: "Kigali, Rwanda" },
-          { id: "2", first_name: "Jane", last_name: "Smith", bio: "Mobile Development Specialist", rating: 4.9, location: "Kigali, Rwanda" },
-          { id: "3", first_name: "Mike", last_name: "Johnson", bio: "UI/UX Design Professional", rating: 4.7, location: "Kigali, Rwanda" },
-          { id: "4", first_name: "Sarah", last_name: "Wilson", bio: "Full Stack Developer", rating: 4.6, location: "Kigali, Rwanda" },
-          { id: "5", first_name: "David", last_name: "Brown", bio: "DevOps Engineer", rating: 4.9, location: "Kigali, Rwanda" },
-        ])
-      }
+      setProfessionals(apiProfessionals)
     } catch (error) {
       console.error("Error loading professionals:", error)
-      // Fallback: show some mock professionals
-      setProfessionals([
-        { id: "1", first_name: "John", last_name: "Doe", bio: "Web Development Expert", rating: 4.8, location: "Kigali, Rwanda" },
-        { id: "2", first_name: "Jane", last_name: "Smith", bio: "Mobile Development Specialist", rating: 4.9, location: "Kigali, Rwanda" },
-        { id: "3", first_name: "Mike", last_name: "Johnson", bio: "UI/UX Design Professional", rating: 4.7, location: "Kigali, Rwanda" },
-        { id: "4", first_name: "Sarah", last_name: "Wilson", bio: "Full Stack Developer", rating: 4.6, location: "Kigali, Rwanda" },
-        { id: "5", first_name: "David", last_name: "Brown", bio: "DevOps Engineer", rating: 4.9, location: "Kigali, Rwanda" },
-      ])
+      setProfessionals([])
+      toast({ title: "Couldn't load professionals", description: "Please try again.", variant: "destructive" })
     } finally {
       setLoadingProfessionals(false)
     }
@@ -263,8 +220,12 @@ function AdminTasksPageContent() {
 
   // Auto-suggest removed in favor of AI Match
 
-  const handleConfirmAssignment = async () => {
-    if (!selectedProfessionalId || !selectedRequestId) {
+  // Pass the ids when assigning straight from a list: state set in the same click isn't readable yet
+  const handleConfirmAssignment = async (
+    professionalId: string = selectedProfessionalId,
+    requestId: string = selectedRequestId,
+  ) => {
+    if (!professionalId || !requestId) {
       toast({
         title: "Error",
         description: "Please select a professional to assign",
@@ -284,12 +245,11 @@ function AdminTasksPageContent() {
 
     setIsAssigning(true)
     try {
-      console.log("Assigning professional:", selectedProfessionalId, "to request:", selectedRequestId)
       
       // Call the real assignment API
       const assignmentData = {
-        service_request_id: selectedRequestId,
-        proz_id: selectedProfessionalId,
+        service_request_id: requestId,
+        proz_id: professionalId,
         assignment_notes: "Task assigned by admin",
         estimated_hours: 8, // Default 8 hours
         proposed_rate: 50, // Default $50/hour
@@ -298,44 +258,15 @@ function AdminTasksPageContent() {
       const result = await taskApi.assignTaskToProfessional(assignmentData, token)
       console.log("Assignment result:", result)
       
-      // Check if it's a network error response
-      if (result && result.isNetworkError) {
-        console.log("Network error detected, using fallback assignment")
-        
-        // Fallback: Simulate successful assignment
+      if (result?.isNetworkError) {
         toast({
-          title: "Assignment Created (Offline Mode)",
-          description: "Professional assignment created locally. Will sync when API is available.",
+          title: "Not assigned",
+          description: "Could not reach the server, so nothing was changed. Please try again.",
+          variant: "destructive",
         })
-        
-        // Close dialog and reset state
-        setAssignDialogOpen(false)
-        setSelectedProfessionalId("")
-        setSelectedRequestId("")
-        
-        // Refresh the service requests to show updated status
-        setRefreshTrigger(prev => prev + 1)
-        
-        // Store assignment locally for potential sync later
-        const localAssignment = {
-          service_request_id: selectedRequestId,
-          proz_id: selectedProfessionalId,
-          assignment_notes: "Task assigned by admin (offline)",
-          estimated_hours: 8,
-          proposed_rate: 50,
-          timestamp: new Date().toISOString(),
-          status: "pending_sync"
-        }
-        
-        // Store in localStorage for potential sync
-        const existingAssignments = JSON.parse(localStorage.getItem('pendingAssignments') || '[]')
-        existingAssignments.push(localAssignment)
-        localStorage.setItem('pendingAssignments', JSON.stringify(existingAssignments))
-        
-        console.log("Assignment stored locally:", localAssignment)
         return
       }
-      
+
       // Check if it's a business logic response (like duplicate assignment)
       if (result && result.isBusinessLogic && result.message) {
         console.log("Business logic response received:", result.message)
@@ -404,19 +335,16 @@ function AdminTasksPageContent() {
       setLoadingButtons(prev => ({ ...prev, [`assign-${requestId}`]: true }))
       setSelectedRequestId(requestId)
 
-      // Ensure we have matches; if not, run AI match first
-      if (!aiMatches || selectedRequestId !== requestId) {
-        await handleAIMatch(requestId)
-      }
-
-      const top = (aiMatches && aiMatches[0]) || null
+      // Use the matches already shown for this request, or fetch them now
+      const matches = aiMatches && selectedRequestId === requestId ? aiMatches : await handleAIMatch(requestId)
+      const top = matches[0] ?? null
       if (!top) {
         toast({ title: "No Matches", description: "AI did not return candidates to assign." })
         return
       }
 
       setSelectedProfessionalId(top.proz_id)
-      await handleConfirmAssignment()
+      await handleConfirmAssignment(top.proz_id, requestId)
     } finally {
       setLoadingButtons(prev => ({ ...prev, [`assign-${requestId}`]: false }))
     }
@@ -440,25 +368,7 @@ function AdminTasksPageContent() {
       try {
         console.log("Fetching admin task data...")
         
-        // Try to get admin task stats, but provide fallback if it fails
-        try {
-          const stats = await taskApi.getAdminTaskStats(token)
-          console.log("Fetched task stats:", stats)
-          setTaskStats(stats)
-        } catch (statsError) {
-          console.warn("Admin task stats endpoint not available, using fallback data:", statsError)
-          // Provide fallback stats
-          setTaskStats({
-            total_requests: 0,
-            pending_requests: 0,
-            assigned_requests: 0,
-            completed_requests: 0,
-            urgent_requests: 0,
-            unassigned_requests: 0,
-            active_professionals: 0,
-            requests_this_week: 0,
-          })
-        }
+        setTaskStats(await taskApi.getAdminTaskStats(token))
 
         // Get service requests for admin - dynamic parsing of response shapes
         const requestsResp = await taskApi.getServiceRequestsAdmin(token, 1, 50)
@@ -511,9 +421,9 @@ function AdminTasksPageContent() {
           // Don't show error toast for auth errors, the auth context will handle logout
         } else {
           toast({
-            title: "Warning",
-            description: "Some admin features may not be available. API endpoints are being developed.",
-            variant: "default",
+            title: "Couldn't load requests",
+            description: "The figures on this page may be missing or out of date. Reload to try again.",
+            variant: "destructive",
           })
         }
       } finally {
@@ -535,10 +445,19 @@ function AdminTasksPageContent() {
 
   // Calculate analytics when data changes
   useEffect(() => {
-    if (serviceRequests.length > 0 || taskAssignments.length > 0) {
-      calculateAnalytics()
-    }
-  }, [serviceRequests, taskAssignments, professionals])
+    calculateAnalytics()
+  }, [serviceRequests, taskAssignments])
+
+  const spamCount = serviceRequests.filter(isLikelySpam).length
+  const query = searchTerm.trim().toLowerCase()
+  const visibleRequests = serviceRequests.filter(
+    (r) =>
+      isLikelySpam(r) === showSpam &&
+      (!query ||
+        [r.service_title, r.service_description, r.company_name, r.client_name, r.client_email].some((v) =>
+          v?.toLowerCase().includes(query),
+        )),
+  )
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -635,7 +554,7 @@ function AdminTasksPageContent() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{taskStats.active_professionals}</div>
-            <p className="text-xs text-muted-foreground">Currently working</p>
+            <p className="text-xs text-muted-foreground">Assigned work in the last 30 days</p>
           </CardContent>
         </Card>
         <Card>
@@ -694,15 +613,22 @@ function AdminTasksPageContent() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          New Request
+        <Button asChild>
+          <Link href="/request-service">
+            <Plus className="h-4 w-4 mr-2" />
+            New Request
+          </Link>
         </Button>
+        {(spamCount > 0 || showSpam) && (
+          <Button variant="outline" onClick={() => setShowSpam((on) => !on)} aria-pressed={showSpam}>
+            {showSpam ? "Back to requests" : `Show likely spam (${spamCount})`}
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="requests" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="requests">Service Requests ({serviceRequests.length})</TabsTrigger>
+          <TabsTrigger value="requests">Service Requests ({serviceRequests.length - spamCount})</TabsTrigger>
           <TabsTrigger value="assignments">Task Assignments ({taskAssignments.length})</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
@@ -715,15 +641,14 @@ function AdminTasksPageContent() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {serviceRequests.length === 0 ? (
+                {visibleRequests.length === 0 ? (
                   <div className="text-center py-8">
-                    <p className="text-muted-foreground mb-2">No service requests found</p>
-                    <p className="text-sm text-muted-foreground">
-                      This could mean there are no requests yet, or the API endpoint is not available.
+                    <p className="text-muted-foreground">
+                      {query ? "No requests match your search." : showSpam ? "No likely spam." : "No client requests yet."}
                     </p>
                   </div>
                 ) : (
-                  serviceRequests.map((request) => (
+                  visibleRequests.map((request) => (
                     <div key={request.id} className="border rounded-lg p-4 space-y-3">
                       <div className="flex items-start justify-between">
                         <div>
@@ -788,7 +713,7 @@ function AdminTasksPageContent() {
                                           onClick={() => {
                                             setSelectedProfessionalId(m.proz_id)
                                             setSelectedRequestId(request.id)
-                                            handleConfirmAssignment()
+                                            handleConfirmAssignment(m.proz_id, request.id)
                                           }}
                                         >{isAssigning ? 'Assigning...' : 'Assign'}</Button>
                                       </td>
@@ -807,7 +732,9 @@ function AdminTasksPageContent() {
                         <div>
                           <span className="font-medium">Budget:</span>
                           <p className="text-muted-foreground">
-                            ${request.budget_min} - ${request.budget_max}
+                            {request.budget_min || request.budget_max
+                              ? [request.budget_min, request.budget_max].filter(Boolean).map((n) => `$${n}`).join(" to ")
+                              : "Not given"}
                           </p>
                         </div>
                         <div>
@@ -935,7 +862,7 @@ function AdminTasksPageContent() {
                             disabled={isAssigning}
                             onClick={() => {
                               setSelectedProfessionalId(m.proz_id)
-                              handleConfirmAssignment()
+                              handleConfirmAssignment(m.proz_id)
                             }}
                           >{isAssigning ? 'Assigning...' : 'Assign'}</Button>
                         </td>
@@ -1049,8 +976,8 @@ function AdminTasksPageContent() {
                 <Target className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{analyticsData.completionRate}%</div>
-                <p className="text-xs text-muted-foreground">Tasks completed successfully</p>
+                <div className="text-2xl font-bold">{analyticsData.completionRate === null ? "—" : `${analyticsData.completionRate}%`}</div>
+                <p className="text-xs text-muted-foreground">Of all client requests</p>
               </CardContent>
             </Card>
             <Card>
@@ -1059,8 +986,8 @@ function AdminTasksPageContent() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{analyticsData.averageCompletionTime} days</div>
-                <p className="text-xs text-muted-foreground">Average time to complete</p>
+                <div className="text-2xl font-bold">{analyticsData.averageCompletionTime === null ? "—" : `${analyticsData.averageCompletionTime} days`}</div>
+                <p className="text-xs text-muted-foreground">From assignment to completion</p>
               </CardContent>
             </Card>
             <Card>
@@ -1069,23 +996,20 @@ function AdminTasksPageContent() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{analyticsData.topPerformingProfessionals.length}</div>
-                <p className="text-xs text-muted-foreground">Currently active</p>
+                <div className="text-2xl font-bold">{taskStats.active_professionals}</div>
+                <p className="text-xs text-muted-foreground">Assigned work in the last 30 days</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Tasks</CardTitle>
+                <CardTitle className="text-sm font-medium">Client Requests</CardTitle>
                 <Activity className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {analyticsData.statusDistribution.pending + 
-                   analyticsData.statusDistribution.in_progress + 
-                   analyticsData.statusDistribution.completed + 
-                   analyticsData.statusDistribution.cancelled}
+                  {analyticsData.totalRequests}
                 </div>
-                <p className="text-xs text-muted-foreground">All time tasks</p>
+                <p className="text-xs text-muted-foreground">All time, without likely spam</p>
               </CardContent>
             </Card>
           </div>
@@ -1147,17 +1071,13 @@ function AdminTasksPageContent() {
                           </div>
                           <div>
                             <p className="text-sm font-medium">{professional.name}</p>
-                            <p className="text-xs text-muted-foreground">{professional.completedTasks} tasks completed</p>
+                            <p className="text-xs text-muted-foreground">{professional.completedTasks} completed</p>
                           </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium">{professional.rating}★</p>
-                          <p className="text-xs text-muted-foreground">{professional.completionRate}% rate</p>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <p className="text-sm text-muted-foreground">No professional data available</p>
+                    <p className="text-sm text-muted-foreground">No completed work yet</p>
                   )}
                 </div>
               </CardContent>
@@ -1176,16 +1096,16 @@ function AdminTasksPageContent() {
                   {analyticsData.weeklyStats.map((day, index) => (
                     <div key={index} className="text-center">
                       <div className="text-xs text-muted-foreground mb-2">
-                        {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                        {day.label}
                       </div>
                       <div className="space-y-1">
                         <div className="h-8 bg-green-100 rounded flex items-end justify-center">
                           <div 
                             className="bg-green-500 w-full rounded-t" 
-                            style={{ height: `${(day.completed / Math.max(...analyticsData.weeklyStats.map(d => d.completed))) * 100}%` }}
+                            style={{ height: `${(day.count / Math.max(1, ...analyticsData.weeklyStats.map((d) => d.count))) * 100}%` }}
                           ></div>
                         </div>
-                        <div className="text-xs font-medium">{day.completed}</div>
+                        <div className="text-xs font-medium">{day.count}</div>
                       </div>
                     </div>
                   ))}
@@ -1204,22 +1124,22 @@ function AdminTasksPageContent() {
           <Card>
             <CardHeader>
               <CardTitle>Monthly Overview</CardTitle>
-              <CardDescription>Task completion over the last 12 months</CardDescription>
+              <CardDescription>Task completion over the last 6 months</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div className="grid grid-cols-6 gap-2">
-                  {analyticsData.monthlyStats.slice(-6).map((month, index) => (
+                  {analyticsData.monthlyStats.map((month, index) => (
                     <div key={index} className="text-center">
-                      <div className="text-xs text-muted-foreground mb-2">{month.month}</div>
+                      <div className="text-xs text-muted-foreground mb-2">{month.label}</div>
                       <div className="space-y-1">
                         <div className="h-16 bg-blue-100 rounded flex items-end justify-center">
                           <div 
                             className="bg-blue-500 w-full rounded-t" 
-                            style={{ height: `${(month.completed / Math.max(...analyticsData.monthlyStats.map(m => m.completed))) * 100}%` }}
+                            style={{ height: `${(month.count / Math.max(1, ...analyticsData.monthlyStats.map((m) => m.count))) * 100}%` }}
                           ></div>
                         </div>
-                        <div className="text-xs font-medium">{month.completed}</div>
+                        <div className="text-xs font-medium">{month.count}</div>
                       </div>
                     </div>
                   ))}
@@ -1351,7 +1271,7 @@ function AdminTasksPageContent() {
               Cancel
             </Button>
             <Button 
-              onClick={handleConfirmAssignment}
+              onClick={() => handleConfirmAssignment()}
               disabled={!selectedProfessionalId || isAssigning}
               className="bg-blue-600 hover:bg-blue-700"
             >

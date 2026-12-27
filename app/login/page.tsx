@@ -268,7 +268,7 @@ export default function LoginPage() {
               <p className="mt-1.5 text-[14px] text-slate-500">
                 {showOtpReset
                   ? "Enter the code from your email and choose a new password"
-                  : "Sign in to continue to your ProzLab account"}
+                  : "Sign in to continue to your Prozlab account"}
               </p>
             </div>
 
@@ -462,9 +462,13 @@ export default function LoginPage() {
 
             {!showOtpReset && (
               <p className="mt-6 text-center text-[14px] text-slate-500">
-                Don&apos;t have an account?{" "}
+                New to Prozlab?{" "}
+                <Link href="/request-service" className="font-semibold text-brand hover:text-brand-dark">
+                  Get IT support
+                </Link>{" "}
+                or{" "}
                 <Link href="/register" className="font-semibold text-brand hover:text-brand-dark">
-                  Get started
+                  apply as a field expert
                 </Link>
               </p>
             )}

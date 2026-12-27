@@ -9,7 +9,7 @@ export const SERVICES: ServiceItem[] = [
   { icon: Network, title: "Networks & Wi-Fi", note: "Firewalls, VPN, coverage" },
   { icon: ShieldCheck, title: "Security & backup", note: "MFA, protection, restores" },
   { icon: Printer, title: "Hardware & installs", note: "Set up on site" },
-  { icon: CloudUpload, title: "Cloud & migrations", note: "Move without downtime" },
+  { icon: CloudUpload, title: "Cloud & migrations", note: "Planned to minimize downtime" },
   { icon: Globe, title: "Websites & web apps", note: "Fast and mobile-ready" },
   { icon: Code, title: "Custom software", note: "Platforms, APIs and mobile apps" },
   { icon: Bot, title: "AI agents", note: "Answer, sort and draft" },

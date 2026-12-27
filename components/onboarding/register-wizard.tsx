@@ -301,14 +301,13 @@ export function RegisterWizard() {
               </div>
               <h1 className="text-[22px] font-bold text-slate-900">Welcome to Prozlab!</h1>
               <p className="mx-auto mt-3 max-w-sm text-[14px] leading-relaxed text-slate-600">
-                Join a community of verified professionals working on real projects and getting
-                paid securely.
+                Create your profile to be considered for client work with Prozlab.
               </p>
               <ul className="mx-auto mt-5 max-w-xs space-y-2.5 text-left">
                 {[
-                  { icon: Star, text: "Skills proven by real work" },
-                  { icon: Briefcase, text: "Top companies. Real opportunities" },
-                  { icon: ShieldCheck, text: "Secure payments. On time." },
+                  { icon: Star, text: "Show the work you've done" },
+                  { icon: Briefcase, text: "Remote and on-site jobs" },
+                  { icon: ShieldCheck, text: "We check identity before verifying" },
                 ].map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-2.5 text-[13px] text-slate-700">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/10">
