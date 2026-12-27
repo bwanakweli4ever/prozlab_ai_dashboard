@@ -8,16 +8,15 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, Loader2, Plus, Users, Clock, AlertTriangle, TrendingUp, BarChart3, PieChart, Activity, Calendar, Target, CheckCircle, XCircle, AlertCircle } from "lucide-react"
+import { Search, Loader2, Plus, Users, Clock, AlertTriangle, TrendingUp, BarChart3, PieChart, Activity, Calendar, Target, CheckCircle, XCircle, AlertCircle, UserPlus } from "lucide-react"
 import { toast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { countByDay, countByMonth, type CountPoint, isLikelySpam, parseApiDate } from "@/lib/admin-stats"
-import { taskApi, prozProfilesApi } from "@/lib/api"
+import { taskApi } from "@/lib/api"
+import { AssignmentDelivery } from "@/components/admin/assignment-delivery"
+import { AssignmentFormDialog } from "@/components/admin/assignment-form-dialog"
+import { AssignmentDetails } from "@/components/assignment-details"
 import { ServiceRequestDetailDialog } from "@/components/admin/service-request-detail-dialog"
-import toastHot from "react-hot-toast"
-import { toast as toastNotify } from "react-toastify"
 
 function AdminTasksPageContent() {
   const searchParams = useSearchParams()
@@ -38,19 +37,14 @@ function AdminTasksPageContent() {
   const [searchTerm, setSearchTerm] = useState("")
   const [showSpam, setShowSpam] = useState(false)
   const [loadingButtons, setLoadingButtons] = useState<{[key: string]: boolean}>({})
-  const [assignDialogOpen, setAssignDialogOpen] = useState(false)
+  const [assignFormOpen, setAssignFormOpen] = useState(false)
+  const [assignRequest, setAssignRequest] = useState<any | null>(null)
+  const [assignProfessionalId, setAssignProfessionalId] = useState("")
   const [selectedRequestId, setSelectedRequestId] = useState<string>("")
-  const [selectedProfessionalId, setSelectedProfessionalId] = useState<string>("")
-  const [professionals, setProfessionals] = useState<any[]>([])
-  const [loadingProfessionals, setLoadingProfessionals] = useState(false)
-  const [professionalSearchQuery, setProfessionalSearchQuery] = useState<string>("")
-  const [professionalSearchLocation, setProfessionalSearchLocation] = useState<string>("")
-  const [professionalSearchSpecialty, setProfessionalSearchSpecialty] = useState<string>("")
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   const [aiMatches, setAiMatches] = useState<any[] | null>(null)
   const [aiMatching, setAiMatching] = useState(false)
   const [pendingAssignments, setPendingAssignments] = useState<any[]>([])
-  const [isAssigning, setIsAssigning] = useState(false)
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [analyticsData, setAnalyticsData] = useState({
@@ -123,8 +117,9 @@ function AdminTasksPageContent() {
   // Check if a request is already assigned
   const isRequestAssigned = (requestId: string) => {
     // Check in task assignments
+    // Someone who declined doesn't count, so another pro can be chosen
     const isInAssignments = taskAssignments.some(assignment => 
-      assignment.service_request_id === requestId
+      assignment.service_request_id === requestId && !["rejected", "cancelled"].includes(assignment.status)
     )
     
     // Check in pending assignments
@@ -141,17 +136,22 @@ function AdminTasksPageContent() {
     setDetailOpen(true)
   }
 
-  const handleAssignProfessional = async (requestId: string) => {
-    console.log("👤 Assign professional button clicked for request:", requestId)
-    setSelectedRequestId(requestId)
-    setSelectedProfessionalId("")
-    setProfessionalSearchQuery("")
-    setProfessionalSearchLocation("")
-    setProfessionalSearchSpecialty("")
-    setAssignDialogOpen(true)
-    
-    // Load professionals dynamically
-    await loadProfessionals()
+  const openAssignForm = (request: any | null, professionalId = "") => {
+    setAssignRequest(request)
+    setAssignProfessionalId(professionalId)
+    setAssignFormOpen(true)
+  }
+
+  // Email and Slack go out after the assignment is saved, so look again once they have had time to finish
+  const refreshAfterSending = () => {
+    setRefreshTrigger((prev) => prev + 1)
+    setTimeout(() => reloadAssignments(), 6000)
+  }
+
+  const reloadAssignments = async () => {
+    if (!token) return
+    const result = await taskApi.getTaskAssignmentsAdmin(token, 1, 50).catch(() => null)
+    if (result?.assignments) setTaskAssignments(result.assignments)
   }
 
   const handleAIMatch = async (requestId: string): Promise<any[]> => {
@@ -180,170 +180,6 @@ function AdminTasksPageContent() {
       return []
     } finally {
       setAiMatching(false)
-    }
-  }
-
-  const loadProfessionals = async (searchParams: {
-    query?: string
-    location?: string
-    specialty?: string
-  } = {}) => {
-    if (!token) return
-    setLoadingProfessionals(true)
-    try {
-      const response = await prozProfilesApi.searchProfiles(
-        {
-          page: 1,
-          page_size: 20,
-          verification_status: "verified", // Only show verified professionals
-          sort_by: "rating",
-          sort_order: "desc",
-          ...searchParams,
-        },
-        token,
-      )
-      
-      // Extract professionals from response
-      const apiProfessionals = response.profiles || response.results || response || []
-      setProfessionals(apiProfessionals)
-    } catch (error) {
-      console.error("Error loading professionals:", error)
-      setProfessionals([])
-      toast({ title: "Couldn't load professionals", description: "Please try again.", variant: "destructive" })
-    } finally {
-      setLoadingProfessionals(false)
-    }
-  }
-
-  // Auto-suggest removed in favor of AI Match
-
-  // Pass the ids when assigning straight from a list: state set in the same click isn't readable yet
-  const handleConfirmAssignment = async (
-    professionalId: string = selectedProfessionalId,
-    requestId: string = selectedRequestId,
-  ) => {
-    if (!professionalId || !requestId) {
-      toast({
-        title: "Error",
-        description: "Please select a professional to assign",
-        variant: "destructive",
-      })
-      return
-    }
-
-    if (!token) {
-      toast({
-        title: "Error",
-        description: "Authentication required",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsAssigning(true)
-    try {
-      
-      // Call the real assignment API
-      const assignmentData = {
-        service_request_id: requestId,
-        proz_id: professionalId,
-        assignment_notes: "Task assigned by admin",
-        estimated_hours: 8, // Default 8 hours
-        proposed_rate: 50, // Default $50/hour
-      }
-      
-      const result = await taskApi.assignTaskToProfessional(assignmentData, token)
-      console.log("Assignment result:", result)
-      
-      if (result?.isNetworkError) {
-        toast({
-          title: "Not assigned",
-          description: "Could not reach the server, so nothing was changed. Please try again.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      // Check if it's a business logic response (like duplicate assignment)
-      if (result && result.isBusinessLogic && result.message) {
-        console.log("Business logic response received:", result.message)
-        
-        if (result.message.includes("Task already assigned to this professional")) {
-          toast({
-            title: "Already Assigned ✅",
-            description: "This task is already assigned to the selected professional.",
-          })
-        } else {
-          toast({
-            title: "Info",
-            description: result.message,
-          })
-        }
-        
-        // Close dialog and reset state
-        setAssignDialogOpen(false)
-        setSelectedProfessionalId("")
-        setSelectedRequestId("")
-        
-        // Refresh the service requests to show updated status
-        setRefreshTrigger(prev => prev + 1)
-        return
-      }
-      
-      // Normal success case
-      toast({
-        title: "Success! 🎉",
-        description: "Professional assigned successfully! They will receive an email notification.",
-      })
-      toastHot.success("Professional assigned successfully!")
-      toastNotify.success("Professional assigned successfully!")
-      
-      // Close dialog and reset state
-      setAssignDialogOpen(false)
-      setSelectedProfessionalId("")
-      setSelectedRequestId("")
-      
-      // Refresh the service requests to show updated status
-      setRefreshTrigger(prev => prev + 1)
-      
-    } catch (error) {
-      console.error("Unexpected error assigning professional:", error)
-      
-      // Handle unexpected errors (should be rare now)
-      toast({
-        title: "Assignment Failed",
-        description: "An unexpected error occurred. Please try again.",
-        variant: "destructive",
-      })
-      toastHot.error("Assignment failed")
-      toastNotify.error("Assignment failed")
-    } finally {
-      setIsAssigning(false)
-    }
-  }
-
-  // Assign directly without opening the dialog: pick top AI match and assign
-  const handleDirectAssign = async (requestId: string) => {
-    try {
-      if (!token) {
-        toast({ title: "Error", description: "Authentication required", variant: "destructive" })
-        return
-      }
-      setLoadingButtons(prev => ({ ...prev, [`assign-${requestId}`]: true }))
-      setSelectedRequestId(requestId)
-
-      // Use the matches already shown for this request, or fetch them now
-      const matches = aiMatches && selectedRequestId === requestId ? aiMatches : await handleAIMatch(requestId)
-      const top = matches[0] ?? null
-      if (!top) {
-        toast({ title: "No Matches", description: "AI did not return candidates to assign." })
-        return
-      }
-
-      setSelectedProfessionalId(top.proz_id)
-      await handleConfirmAssignment(top.proz_id, requestId)
-    } finally {
-      setLoadingButtons(prev => ({ ...prev, [`assign-${requestId}`]: false }))
     }
   }
 
@@ -599,8 +435,8 @@ function AdminTasksPageContent() {
         </Card>
       )}
 
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
@@ -610,7 +446,11 @@ function AdminTasksPageContent() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Button asChild>
+        <Button onClick={() => openAssignForm(null)}>
+          <UserPlus className="h-4 w-4 mr-2" />
+          New assignment
+        </Button>
+        <Button asChild variant="outline">
           <Link href="/request-service">
             <Plus className="h-4 w-4 mr-2" />
             New Request
@@ -624,7 +464,7 @@ function AdminTasksPageContent() {
       </div>
 
       <Tabs defaultValue="requests" className="space-y-4">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="requests">Service Requests ({serviceRequests.length - spamCount})</TabsTrigger>
           <TabsTrigger value="assignments">Task Assignments ({taskAssignments.length})</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
@@ -647,7 +487,7 @@ function AdminTasksPageContent() {
                 ) : (
                   visibleRequests.map((request) => (
                     <div key={request.id} className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-start justify-between">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className="font-medium">{request.service_title}</h3>
                           <p className="text-sm text-muted-foreground">
@@ -706,13 +546,8 @@ function AdminTasksPageContent() {
                                       <td className="p-2">
                                         <Button
                                           size="sm"
-                                          disabled={isAssigning}
-                                          onClick={() => {
-                                            setSelectedProfessionalId(m.proz_id)
-                                            setSelectedRequestId(request.id)
-                                            handleConfirmAssignment(m.proz_id, request.id)
-                                          }}
-                                        >{isAssigning ? 'Assigning...' : 'Assign'}</Button>
+                                          onClick={() => openAssignForm(request, m.proz_id)}
+                                        >Assign</Button>
                                       </td>
                                     </tr>
                                   ))}
@@ -774,22 +609,10 @@ function AdminTasksPageContent() {
                               ? "border-green-500 bg-green-600 hover:bg-green-700 hover:border-green-600" 
                               : "border-blue-500 bg-blue-600 hover:bg-blue-700 hover:border-blue-600"
                           }`}
-                          onClick={(e) => {
-                            console.log("👤 Assign Top Match button clicked, event:", e)
-                            handleDirectAssign(request.id)
-                          }}
-                          disabled={loadingButtons[`assign-${request.id}`] || isRequestAssigned(request.id)}
+                          onClick={() => openAssignForm(request)}
+                          disabled={isRequestAssigned(request.id)}
                         >
-                          {loadingButtons[`assign-${request.id}`] ? (
-                            <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Assigning...
-                            </>
-                          ) : isRequestAssigned(request.id) ? (
-                            "Already Assigned ✅"
-                          ) : (
-                            "Assign Top Match"
-                          )}
+                          {isRequestAssigned(request.id) ? "Already Assigned ✅" : "Assign a pro"}
                         </button>
                         {/* Auto-Suggest removed */}
                         <button 
@@ -856,12 +679,10 @@ function AdminTasksPageContent() {
                         <td className="p-2">
                           <Button
                             size="sm"
-                            disabled={isAssigning}
-                            onClick={() => {
-                              setSelectedProfessionalId(m.proz_id)
-                              handleConfirmAssignment(m.proz_id)
-                            }}
-                          >{isAssigning ? 'Assigning...' : 'Assign'}</Button>
+                            onClick={() =>
+                              openAssignForm(serviceRequests.find((r) => r.id === selectedRequestId) ?? null, m.proz_id)
+                            }
+                          >Assign</Button>
                         </td>
                       </tr>
                     ))}
@@ -891,11 +712,12 @@ function AdminTasksPageContent() {
                 ) : (
                   taskAssignments.map((assignment) => (
                     <div key={assignment.id} className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-start justify-between">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className="font-medium">{assignment.service_request.service_title}</h3>
                           <p className="text-sm text-muted-foreground">
-                            Assigned to: {assignment.professional_name} ({assignment.professional_email})
+                            {assignment.service_request.company_name}, assigned to {assignment.professional_name} (
+                            {assignment.professional_email}) on {new Date(assignment.assigned_at).toLocaleDateString()}
                           </p>
                         </div>
                         <Badge className={`${getStatusColor(assignment.status)} text-white`}>
@@ -903,35 +725,10 @@ function AdminTasksPageContent() {
                         </Badge>
                       </div>
 
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <span className="font-medium">Proposed Rate:</span>
-                          <p className="text-muted-foreground">${assignment.proposed_rate}/hr</p>
-                        </div>
-                        <div>
-                          <span className="font-medium">Estimated Hours:</span>
-                          <p className="text-muted-foreground">{assignment.estimated_hours} hours</p>
-                        </div>
-                        <div>
-                          <span className="font-medium">Assigned:</span>
-                          <p className="text-muted-foreground">
-                            {new Date(assignment.assigned_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="font-medium">Due Date:</span>
-                          <p className="text-muted-foreground">
-                            {assignment.due_date ? new Date(assignment.due_date).toLocaleDateString() : "None"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {assignment.assignment_notes && (
-                        <div className="p-3 bg-muted rounded-md">
-                          <p className="text-sm font-medium mb-1">Assignment Notes:</p>
-                          <p className="text-sm text-muted-foreground">{assignment.assignment_notes}</p>
-                        </div>
-                      )}
+                      <AssignmentDetails
+                        details={assignment}
+                        brief={assignment.brief || assignment.service_request.service_description}
+                      />
 
                       {assignment.proz_response && (
                         <div className="p-3 bg-blue-50 rounded-md">
@@ -943,12 +740,11 @@ function AdminTasksPageContent() {
                         </div>
                       )}
 
+                      <AssignmentDelivery assignment={assignment} token={token} onSent={refreshAfterSending} />
+
                       <div className="flex gap-2 pt-2">
-                        <Button size="sm" variant="outline">
-                          View Details
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          Contact Professional
+                        <Button size="sm" variant="outline" asChild>
+                          <a href={`mailto:${assignment.professional_email}`}>Contact Professional</a>
                         </Button>
                         {assignment.status === "completed" && (
                           <Button size="sm" variant="outline">
@@ -1153,137 +949,14 @@ function AdminTasksPageContent() {
         </TabsContent>
       </Tabs>
 
-      {/* Assign Professional Dialog */}
-      <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Assign Professional</DialogTitle>
-            <DialogDescription>
-              Select a professional to assign to this service request.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            {/* Search Filters */}
-            <div className="grid gap-3">
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <Input
-                    placeholder="Search professionals..."
-                    value={professionalSearchQuery}
-                    onChange={(e) => setProfessionalSearchQuery(e.target.value)}
-                    className="h-9"
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  onClick={() => loadProfessionals({
-                    query: professionalSearchQuery,
-                    location: professionalSearchLocation,
-                    specialty: professionalSearchSpecialty
-                  })}
-                  disabled={loadingProfessionals}
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  <Search className="h-4 w-4" />
-                </Button>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  placeholder="Location (optional)"
-                  value={professionalSearchLocation}
-                  onChange={(e) => setProfessionalSearchLocation(e.target.value)}
-                  className="h-9"
-                />
-                <Input
-                  placeholder="Specialty (optional)"
-                  value={professionalSearchSpecialty}
-                  onChange={(e) => setProfessionalSearchSpecialty(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-            </div>
-
-            {/* Professional Selection */}
-            <div className="grid gap-2">
-              <label htmlFor="professional-select" className="text-sm font-medium">
-                Choose Professional ({professionals.length} available)
-              </label>
-              {loadingProfessionals ? (
-                <div className="flex items-center justify-center p-4">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                  <span className="ml-2">Loading professionals...</span>
-                </div>
-              ) : professionals.length === 0 ? (
-                <div className="flex items-center justify-center p-4">
-                  <span className="text-muted-foreground">No professionals found. Try adjusting your search criteria.</span>
-                </div>
-              ) : (
-                <Select value={selectedProfessionalId} onValueChange={setSelectedProfessionalId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a professional" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {professionals.map((professional) => {
-                      const fullName = professional.name || 
-                        `${professional.first_name || ''} ${professional.last_name || ''}`.trim() ||
-                        professional.username || 
-                        'Unknown Professional'
-                      
-                      const specialty = professional.specialty || 
-                        professional.bio || 
-                        professional.expertise || 
-                        'General Professional'
-                      
-                      const rating = professional.rating || professional.avg_rating || 'N/A'
-                      const location = professional.location || 'Location not specified'
-                      const hourlyRate = professional.hourly_rate || 'Rate not specified'
-                      
-                      return (
-                        <SelectItem key={professional.id} value={professional.id}>
-                          <div className="flex flex-col">
-                            <span className="font-medium">{fullName}</span>
-                            <span className="text-sm text-muted-foreground">
-                              {specialty} • {location}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              Rating: {rating} • Rate: ${hourlyRate}/hr
-                            </span>
-                          </div>
-                        </SelectItem>
-                      )
-                    })}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
-          
-          <DialogFooter>
-            <Button 
-              variant="outline" 
-              onClick={() => setAssignDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button 
-              onClick={() => handleConfirmAssignment()}
-              disabled={!selectedProfessionalId || isAssigning}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              {isAssigning ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Assigning...
-                </>
-              ) : (
-                "Assign Professional"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AssignmentFormDialog
+        open={assignFormOpen}
+        onOpenChange={setAssignFormOpen}
+        token={token}
+        request={assignRequest}
+        professionalId={assignProfessionalId}
+        onAssigned={refreshAfterSending}
+      />
 
       <ServiceRequestDetailDialog
         requestId={detailRequestId}

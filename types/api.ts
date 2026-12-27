@@ -314,8 +314,42 @@ export interface ServiceRequestResponse extends ServiceRequestCreate {
   assignments_count: number
 }
 
-export interface TaskAssignmentCreate {
-  service_request_id: string
+export interface CompanyInput {
+  name: string
+  address?: string | null
+  contact_name?: string | null
+  contact_email?: string | null
+  contact_phone?: string | null
+  notes?: string | null
+  is_active: boolean
+}
+
+export interface Company extends CompanyInput {
+  id: string
+  assignments_count: number
+}
+
+/** What a professional needs to know to do a job */
+export interface AssignmentDetails {
+  brief?: string | null
+  tools_needed?: string[] | null
+  is_remote?: boolean | null
+  site_address?: string | null
+  contact_name?: string | null
+  contact_phone?: string | null
+  contact_email?: string | null
+  /** Clock time at the job, with no offset. time_zone says where. */
+  starts_at?: string | null
+  ends_at?: string | null
+  time_zone?: string | null
+}
+
+export interface TaskAssignmentCreate extends AssignmentDetails {
+  service_request_id?: string
+  company_id?: string
+  /** Adds this company with the address and contact given here */
+  new_company_name?: string
+  service_title?: string
   proz_id: string
   assignment_notes?: string
   estimated_hours?: number
@@ -323,8 +357,11 @@ export interface TaskAssignmentCreate {
   due_date?: string
 }
 
+export type DeliveryStatus = "sent" | "failed" | "not_connected" | "not_in_slack"
+
 export interface TaskAssignmentResponse extends TaskAssignmentCreate {
   id: string
+  service_request_id: string
   assigned_by_user_id?: string
   status: TaskStatusEnum
   proz_response?: string
@@ -334,9 +371,13 @@ export interface TaskAssignmentResponse extends TaskAssignmentCreate {
   service_request: ServiceRequestResponse
   professional_name: string
   professional_email: string
+  schedule_text?: string | null
+  /** Empty while the message is being sent */
+  email_status?: DeliveryStatus | null
+  slack_status?: DeliveryStatus | null
 }
 
-export interface ProfessionalTaskResponse {
+export interface ProfessionalTaskResponse extends AssignmentDetails {
   assignment_id: string
   service_title: string
   company_name: string
@@ -353,6 +394,7 @@ export interface ProfessionalTaskResponse {
   due_date?: string
   deadline?: string
   is_remote: boolean
+  schedule_text?: string | null
 }
 
 export interface DashboardStatsResponse {

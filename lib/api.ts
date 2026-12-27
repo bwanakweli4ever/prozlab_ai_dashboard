@@ -11,6 +11,8 @@ import type {
   VerificationStatsAdmin,
   ServiceRequestCreate,
   ServiceRequestResponse,
+  Company,
+  CompanyInput,
   TaskAssignmentCreate,
   TaskAssignmentResponse,
   ProfessionalTaskResponse,
@@ -88,8 +90,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
           if (Array.isArray(errorData.detail)) {
             errorMessage = errorData.detail
               .map((item: { msg?: string; loc?: Array<string | number> }) => {
-                const field = item.loc?.filter((part) => typeof part === "string").pop()
-                return field ? `${field}: ${item.msg ?? "Invalid value"}` : item.msg ?? "Invalid value"
+                const field = item.loc?.filter((part) => typeof part === "string" && part !== "body").pop()
+                const message = item.msg?.replace(/^Value error, /, "") ?? "Invalid value"
+                return field ? `${field}: ${message}` : message
               })
               .join("; ")
           } else if (typeof errorData.detail === "string") {
@@ -1348,6 +1351,24 @@ export const fraudApi = {
 }
 
 // Task Management API
+// Admin calls that throw on every failure, so screens never mistake an error for a result
+async function adminTaskRequest<T>(path: string, token: string, method = "GET", body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1/tasks/admin${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    })
+  } catch {
+    throw new Error("Could not reach the server, so nothing was changed. Please try again.")
+  }
+  const data = assertAuthResponse(await handleResponse<any>(response))
+  if (data?.isBusinessLogic) throw new Error(data.message)
+  return data
+}
+
 export const taskApi = {
   // Service Requests
   createServiceRequest: async (data: ServiceRequestCreate): Promise<ServiceRequestResponse> => {
@@ -1715,37 +1736,28 @@ export const taskApi = {
   },
 
   assignTaskToProfessional: async (
-    assignmentData: {
-      service_request_id: string
-      proz_id: string
-      assignment_notes?: string
-      estimated_hours?: number
-      proposed_rate?: number
-      due_date?: string
-    },
-    token: string
-  ): Promise<any> => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/tasks/admin/assign-task`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(assignmentData),
-      })
-      return handleResponse<any>(response)
-    } catch (error) {
-      console.warn("Network error while assigning task to professional:", error)
-      // Return a special response for network errors instead of throwing
-      return {
-        success: false,
-        message: "Network error: Could not connect to the API.",
-        isNetworkError: true,
-        assignmentData
-      }
-    }
-  },
+    assignmentData: TaskAssignmentCreate,
+    token: string,
+  ): Promise<TaskAssignmentResponse> =>
+    adminTaskRequest<TaskAssignmentResponse>("/assign-task", token, "POST", assignmentData),
+
+  sendAssignmentAgain: async (
+    assignmentId: string,
+    channel: "email" | "slack",
+    token: string,
+  ): Promise<TaskAssignmentResponse> =>
+    adminTaskRequest<TaskAssignmentResponse>(`/assignments/${assignmentId}/notify?channel=${channel}`, token, "POST"),
+
+  getCompanies: async (token: string): Promise<Company[]> => adminTaskRequest<Company[]>("/companies", token),
+
+  /** Adds a company, or changes the one with companyId */
+  saveCompany: async (company: CompanyInput, token: string, companyId?: string): Promise<Company> =>
+    adminTaskRequest<Company>(
+      companyId ? `/companies/${companyId}` : "/companies",
+      token,
+      companyId ? "PUT" : "POST",
+      company,
+    ),
 
   getProfessionalDashboardStats: async (token: string): Promise<DashboardStatsResponse> => {
     try {

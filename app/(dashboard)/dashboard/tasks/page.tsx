@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { AssignmentDetails } from "@/components/assignment-details"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
-import { Search, Loader2, Clock, DollarSign, MapPin, Calendar } from "lucide-react"
+import { Search, Loader2, Clock } from "lucide-react"
 import { toast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { taskApi } from "@/lib/api"
@@ -333,7 +334,7 @@ export default function TasksPage() {
         <p className="text-muted-foreground">Manage your assigned tasks and projects.</p>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -399,7 +400,7 @@ export default function TasksPage() {
       )}
 
       <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="all">All Tasks ({filteredTasks.length})</TabsTrigger>
           <TabsTrigger value="pending">
             Pending ({filteredTasks.filter((t) => t.status === "pending" || t.status === "assigned").length})
@@ -449,11 +450,11 @@ export default function TasksPage() {
               filteredTasks.map((task) => (
                 <Card key={task.assignment_id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
                         <CardTitle className="text-lg">{task.service_title}</CardTitle>
                         <CardDescription>
-                          {task.company_name} • {task.client_name}
+                          {task.company_name}
                         </CardDescription>
                       </div>
                       <div className="flex gap-2">
@@ -467,33 +468,7 @@ export default function TasksPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground">{task.service_description}</p>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        <span>${task.proposed_rate || "TBD"}/hr</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.estimated_hours || "TBD"} hours</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.is_remote ? "Remote" : "On-site"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.due_date ? new Date(task.due_date).toLocaleDateString() : "No deadline"}</span>
-                      </div>
-                    </div>
-
-                    {task.assignment_notes && (
-                      <div className="p-3 bg-muted rounded-md">
-                        <p className="text-sm font-medium mb-1">Assignment Notes:</p>
-                        <p className="text-sm text-muted-foreground">{task.assignment_notes}</p>
-                      </div>
-                    )}
+                    <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
                     <div className="flex gap-2 pt-2">
                       {task.status === "assigned" && (
@@ -572,9 +547,6 @@ export default function TasksPage() {
                           )}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline">
-                        View Details
-                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -590,11 +562,11 @@ export default function TasksPage() {
               .map((task) => (
                 <Card key={task.assignment_id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
                         <CardTitle className="text-lg">{task.service_title}</CardTitle>
                         <CardDescription>
-                          {task.company_name} • {task.client_name}
+                          {task.company_name}
                         </CardDescription>
                       </div>
                       <div className="flex gap-2">
@@ -608,33 +580,7 @@ export default function TasksPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground">{task.service_description}</p>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        <span>${task.proposed_rate || "TBD"}/hr</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.estimated_hours || "TBD"} hours</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.is_remote ? "Remote" : "On-site"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.due_date ? new Date(task.due_date).toLocaleDateString() : "No deadline"}</span>
-                      </div>
-                    </div>
-
-                    {task.assignment_notes && (
-                      <div className="p-3 bg-muted rounded-md">
-                        <p className="text-sm font-medium mb-1">Assignment Notes:</p>
-                        <p className="text-sm text-muted-foreground">{task.assignment_notes}</p>
-                      </div>
-                    )}
+                    <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
                     <div className="flex gap-2 pt-2">
                       {task.status === "assigned" && (
@@ -679,9 +625,6 @@ export default function TasksPage() {
                           </Button>
                         </>
                       )}
-                      <Button size="sm" variant="outline">
-                        View Details
-                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -696,11 +639,11 @@ export default function TasksPage() {
               .map((task) => (
                 <Card key={task.assignment_id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
                         <CardTitle className="text-lg">{task.service_title}</CardTitle>
                         <CardDescription>
-                          {task.company_name} • {task.client_name}
+                          {task.company_name}
                         </CardDescription>
                       </div>
                       <div className="flex gap-2">
@@ -714,26 +657,7 @@ export default function TasksPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground">{task.service_description}</p>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        <span>${task.proposed_rate || "TBD"}/hr</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.estimated_hours || "TBD"} hours</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.is_remote ? "Remote" : "On-site"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.due_date ? new Date(task.due_date).toLocaleDateString() : "No deadline"}</span>
-                      </div>
-                    </div>
+                    <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
                     <div className="flex gap-2 pt-2">
                       {task.status === "accepted" && (
@@ -770,9 +694,6 @@ export default function TasksPage() {
                           )}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline">
-                        View Details
-                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -787,11 +708,11 @@ export default function TasksPage() {
               .map((task) => (
                 <Card key={task.assignment_id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
                         <CardTitle className="text-lg">{task.service_title}</CardTitle>
                         <CardDescription>
-                          {task.company_name} • {task.client_name}
+                          {task.company_name}
                         </CardDescription>
                       </div>
                       <div className="flex gap-2">
@@ -803,31 +724,9 @@ export default function TasksPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground">{task.service_description}</p>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        <span>${task.proposed_rate || "TBD"}/hr</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.estimated_hours || "TBD"} hours</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span>{task.is_remote ? "Remote" : "On-site"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span>Completed</span>
-                      </div>
-                    </div>
+                    <AssignmentDetails details={task} brief={task.brief || task.service_description} />
 
                     <div className="flex gap-2 pt-2">
-                      <Button size="sm" variant="outline">
-                        View Details
-                      </Button>
                       <Button size="sm" variant="outline">
                         Download Invoice
                       </Button>
