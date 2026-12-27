@@ -34,6 +34,7 @@ function AdminTasksPageContent() {
     active_professionals: 0,
     requests_this_week: 0,
   })
+  const [tab, setTab] = useState("requests")
   const [searchTerm, setSearchTerm] = useState("")
   const [showSpam, setShowSpam] = useState(false)
   const [loadingButtons, setLoadingButtons] = useState<{[key: string]: boolean}>({})
@@ -463,7 +464,7 @@ function AdminTasksPageContent() {
         )}
       </div>
 
-      <Tabs defaultValue="requests" className="space-y-4">
+      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="requests">Service Requests ({serviceRequests.length - spamCount})</TabsTrigger>
           <TabsTrigger value="assignments">Task Assignments ({taskAssignments.length})</TabsTrigger>
