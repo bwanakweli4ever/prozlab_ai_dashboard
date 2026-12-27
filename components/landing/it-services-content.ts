@@ -33,6 +33,7 @@ export const CLIENT_LOGOS: ClientLogo[] = [
   { name: "Mista", url: "https://mista.io", logo: "/images/clients/mista.svg", width: 30, height: 30 },
   { name: "Mad Indian Printing", url: "https://miprintco.com", logo: "/images/clients/miprintco.png", width: 85, height: 30 },
   { name: "Fabrice Visuals", url: "https://fabricevisuals.com", logo: "/images/clients/fabricevisuals.png", width: 102, height: 30 },
+  { name: "Exatech IT Solutions", url: "https://exatechservices.com", logo: "/images/clients/exatech.png", width: 117, height: 30 },
 ]
 
 /** Client work shown on the homepage. Facts only: add a client quote here once the client provides one. */
